@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
+import { bindMuteToggle, playMusic, playSfx } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -111,6 +112,15 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    bindMuteToggle(this);
+
+    if (def.id === 'hub') {
+      playMusic(this, 'bgm-hub');
+    } else if (def.theme === 'castle') {
+      playMusic(this, 'bgm-final-boss');
+    } else {
+      playMusic(this, 'bgm-boss');
+    }
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -197,6 +207,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    playSfx(this, 'sfx-coin');
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -251,6 +262,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.finished = true;
+    playSfx(this, 'sfx-teleport');
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
     this.cameras.main.flash(160, 140, 230, 255);
