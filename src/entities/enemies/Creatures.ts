@@ -118,8 +118,9 @@ export class Bat extends Creature {
   }
 
   protected override onHurt(fromX: number): void {
+    // Cancel the swoop; the stun holds the bat in the air where it was hit.
     this.swoopUntil = 0;
-    this.setVelocity((this.x < fromX ? -1 : 1) * 180, -80);
+    super.onHurt(fromX);
   }
 }
 
@@ -152,7 +153,12 @@ export class Mimic extends Creature {
   }
 
   protected override onHurt(fromX: number): void {
-    this.awake = true;
+    // Hit while still a chest: wake up (start the animation, or it would chase
+    // you frozen on its closed frame).
+    if (!this.awake) {
+      this.awake = true;
+      this.anims.play(animKey('mimic'));
+    }
     super.onHurt(fromX);
   }
 }

@@ -56,6 +56,8 @@ export class Boss extends Enemy {
     this.contactDamage = def.contact;
     this.points = 1000;
     this.drop = 0;
+    // Short stun: a hit makes the boss flinch, but a combo cannot lock it down.
+    this.stunMs = 220;
 
     this.setScale(def.scale);
     fitBody(this, def.art);
@@ -207,10 +209,6 @@ export class Boss extends Enemy {
     if (!killed) this.scene.time.delayedCall(90, () => this.active && this.setTint(this.def.tint));
     bus.emit('boss:hp', { name: this.def.name, hp: Math.max(0, this.hp), max: this.maxHp });
     return killed;
-  }
-
-  protected override onHurt(): void {
-    // Bosses do not get knocked back.
   }
 
   override kill(): void {

@@ -25,4 +25,9 @@ export const HUB = {
   },
   /** Portal centres; each arch is 112 wide and 188 tall, standing on the floor. */
   portals: [2060, 2290, 2520, 2750],
+  /**
+   * Levels whose sneak peek is painted into the art (portal I). The others are
+   * broken mirrors; when they open, `core/portalPeek` draws their peek.
+   */
+  paintedPeeks: ['ghat'] as readonly string[],
 } as const;

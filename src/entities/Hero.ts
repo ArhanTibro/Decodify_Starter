@@ -11,9 +11,6 @@ import type { GameScene } from '@/scenes/GameScene';
 
 type Phase = 'none' | 'swing' | 'recover';
 
-/** Damage multiplier per combo step: the finisher hits hardest. */
-const STEP_POWER = [1, 1, 1.25, 2];
-
 /** Dash-dodge: Shift or K. Short burst with i-frames, then a cooldown. */
 const DODGE = { speed: 560, durationMs: 170, invulnMs: 320, cooldownMs: 650 };
 
@@ -37,6 +34,8 @@ export class Hero extends Player {
   private phase: Phase = 'none';
   private nextQueued = false;
   private hitsDone = new Set<number>();
+  /** Enemies already damaged by the current step (one hit per enemy per step). */
+  private struck = new Set<Enemy>();
   private dodgeQueued = false;
   private dodgeUntil = 0;
   private dodgeReadyAt = 0;
@@ -162,6 +161,7 @@ export class Hero extends Player {
     this.phase = 'swing';
     this.nextQueued = false;
     this.hitsDone.clear();
+    this.struck.clear();
     this.play(comboAnimKey(index, 'swing'));
     playSfx(this.scene, 'sfx-attack', 0.45);
   }
@@ -205,8 +205,9 @@ export class Hero extends Player {
   /* -------------------------------------------------------------- hit */
 
   /**
-   * Hit every enemy overlapping the step's hit area. Damage = the run's damage
-   * ability × the step's power (see GameScene.strikeEnemy).
+   * Hit every enemy overlapping the step's hit area, each at most once per
+   * step. Damage = the step's damage (1, 2, 3, 4 along the combo) × the run's
+   * damage ability (see GameScene.strikeEnemy). A hit stuns the enemy.
    */
   private strike(step: ComboStep): void {
     const { reach, back, height } = step.hitbox;
@@ -219,15 +220,15 @@ export class Hero extends Player {
     const game = this.scene as GameScene;
     const groups = game.groups;
     if (!groups) return;
-    const power = STEP_POWER[this.step] ?? 1;
     for (const child of groups.enemies.getChildren()) {
       const enemy = child as Enemy;
-      if (!enemy.alive || !enemy.body) continue;
+      if (!enemy.alive || !enemy.body || this.struck.has(enemy)) continue;
       const b = enemy.body;
       const box = new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
       if (!Phaser.Geom.Intersects.RectangleToRectangle(area, box)) continue;
       // HP, run damage ability, coin drops and bosses are handled by the scene.
-      game.strikeEnemy(enemy, power);
+      this.struck.add(enemy);
+      game.strikeEnemy(enemy, step.damage);
     }
   }
 }

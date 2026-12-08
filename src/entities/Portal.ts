@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { addPortalPeek } from '@/core/portalPeek';
+import type { LevelDef } from '@/types';
 import type { GameScene } from '@/scenes/GameScene';
 
 export interface PortalOptions {
@@ -9,6 +11,13 @@ export interface PortalOptions {
   name: string;
   /** A sealed portal shows a message instead of travelling. */
   locked: boolean;
+  /**
+   * Level to show in the mirror (open portals whose art still shows broken
+   * glass). Omit when the art already paints the peek, or the portal is sealed.
+   */
+  peek?: LevelDef;
+  /** Centre x of the painted arch, if it differs from the trigger's. */
+  artX?: number;
 }
 
 /** Trigger size: roughly the opening of the painted arch. */
@@ -17,7 +26,8 @@ const HEIGHT = 150;
 
 /**
  * A portal you enter with the interact key (F). The arch itself is painted
- * into the Hub background, so this is an invisible trigger plus a prompt.
+ * into the Hub background, so this is an invisible trigger plus a prompt (and,
+ * for an opened broken mirror, a sneak peek of its level; see core/portalPeek).
  * GameScene checks the overlap and handles travel (see `updatePortals`).
  */
 export class Portal extends Phaser.GameObjects.Zone {
@@ -56,15 +66,21 @@ export class Portal extends Phaser.GameObjects.Zone {
     let glow: Phaser.GameObjects.Ellipse | undefined;
     if (!options.locked) {
       glow = scene.add
-        .ellipse(x, floor - 86, 84, 150, 0x7fe0ff, 0.35)
+        .ellipse(x, floor - 86, 84, 150, 0x7fe0ff, options.peek ? 0.18 : 0.35)
         .setDepth(DEPTH.items)
         .setBlendMode(Phaser.BlendModes.ADD);
       scene.tweens.add({ targets: glow, alpha: 0.12, duration: 900, yoyo: true, repeat: -1 });
     }
 
+    // Sneak peek of the level, covering the broken mirror once it opens.
+    const peek = options.peek
+      ? addPortalPeek(scene, options.artX ?? x, floor, options.peek)
+      : undefined;
+
     this.once('destroy', () => {
       this.prompt.destroy();
       glow?.destroy();
+      peek?.destroy();
     });
   }
 
