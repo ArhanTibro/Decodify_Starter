@@ -1,5 +1,8 @@
-import level11 from './world1/1-1.json';
-import level12 from './world1/1-2.json';
+import hub from './hub/hub.json';
+import ghat from './ghat/ghat.json';
+import grove from './grove/grove.json';
+import thicket from './thicket/thicket.json';
+import keep from './keep/keep.json';
 import type { LevelDef } from '@/types';
 
 /**
@@ -22,11 +25,13 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'Meadow World',
+    name: 'The Curse of Haradhon',
     levels: [
-      level11 as unknown as LevelDef,
-      level12 as unknown as LevelDef,
-      // TODO(workshop): add your level here (challenge 3).
+      hub as unknown as LevelDef,
+      ghat as unknown as LevelDef,
+      grove as unknown as LevelDef,
+      thicket as unknown as LevelDef,
+      keep as unknown as LevelDef,
     ],
   },
 ];

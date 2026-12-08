@@ -6,16 +6,39 @@
  * `input.left`, `input.right`, `input.jumpHeld`, `input.consumeJump()`.
  */
 
-const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
-const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
-const DOWN_KEYS = ['ArrowDown', 'KeyS'];
-const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const LEFT_KEYS = ['ArrowLeft'];
+const RIGHT_KEYS = ['ArrowRight'];
+const DOWN_KEYS = ['ArrowDown'];
+const JUMP_KEYS = ['KeyW', 'ArrowUp', 'KeyZ'];
+/** Interact: enter portals (later: talk, shop). */
+const INTERACT_KEYS = ['KeyF'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+/**
+ * Attack combo keys. Space starts the combo; A, S and D continue it in that
+ * order (see PLAYER_SPEC.combo in src/content/player.ts).
+ */
+export type ComboKey = 'space' | 'a' | 's' | 'd';
+const COMBO_KEYS: Record<string, ComboKey> = {
+  Space: 'space',
+  KeyA: 'a',
+  KeyS: 's',
+  KeyD: 'd',
+};
+
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...INTERACT_KEYS,
+  ...Object.keys(COMBO_KEYS),
+]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
+  private interactQueued = false;
+  private comboQueued: ComboKey | null = null;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -31,6 +54,9 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (INTERACT_KEYS.includes(event.code)) this.interactQueued = true;
+      const combo = COMBO_KEYS[event.code];
+      if (combo) this.comboQueued = combo;
     }
   };
 
@@ -73,6 +99,20 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per interact press (F). */
+  consumeInteract(): boolean {
+    if (!this.interactQueued) return false;
+    this.interactQueued = false;
+    return true;
+  }
+
+  /** The last combo key pressed since the previous call, or null. */
+  consumeCombo(): ComboKey | null {
+    const key = this.comboQueued;
+    this.comboQueued = null;
+    return key;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -82,6 +122,8 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.interactQueued = false;
+    this.comboQueued = null;
   }
 
   destroy(): void {

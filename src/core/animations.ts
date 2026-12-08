@@ -9,11 +9,22 @@ import type { PlayerSpec } from '@/content/player';
 export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void {
   const frames = (indices: number[]) => indices.map((frame) => ({ key: spec.texture, frame }));
 
-  create(scene, 'player-idle', frames(spec.anims.idle), 3, -1);
+  const rate = spec.frameRates ?? {};
+
+  create(scene, 'player-idle', frames(spec.anims.idle), rate.idle ?? 3, -1);
   create(scene, 'player-run', frames(spec.anims.run), spec.runFrameRate, -1);
-  create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);
-  create(scene, 'player-fall', frames(spec.anims.fall), 1, 0);
-  create(scene, 'player-hurt', frames(spec.anims.hurt), 1, 0);
+  create(scene, 'player-jump', frames(spec.anims.jump), rate.jump ?? 1, 0);
+  create(scene, 'player-fall', frames(spec.anims.fall), rate.fall ?? 1, -1);
+  create(scene, 'player-hurt', frames(spec.anims.hurt), rate.hurt ?? 1, 0);
+  if (spec.anims.death?.length) {
+    create(scene, 'player-death', frames(spec.anims.death), rate.death ?? 10, 0);
+  }
+
+  // Attack combo: one swing and one recover animation per step.
+  spec.combo?.forEach((step, i) => {
+    create(scene, comboAnimKey(i, 'swing'), frames(step.swing), step.frameRate, 0);
+    create(scene, comboAnimKey(i, 'recover'), frames(step.recover), step.frameRate, 0);
+  });
 
   create(
     scene,
@@ -36,4 +47,9 @@ function create(
 ): void {
   if (scene.anims.exists(key)) return;
   scene.anims.create({ key, frames, frameRate, repeat });
+}
+
+/** Animation key of a combo step's swing or recover part. */
+export function comboAnimKey(step: number, part: 'swing' | 'recover'): string {
+  return `player-atk${step + 1}-${part}`;
 }

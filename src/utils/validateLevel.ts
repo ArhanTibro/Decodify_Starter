@@ -117,6 +117,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`objects` must be an array when provided');
   } else {
     const goals: SpawnSpec[] = [];
+    let portals = 0;
     objects.forEach((object, index) => {
       if (!isRecord(object)) {
         fail(`objects[${index}] must be an object`);
@@ -134,10 +135,14 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
+      // Portals (hub), a captive or a boss can also end a level.
+      if (object.type === 'portal' || object.type === 'captive' || object.type.startsWith('boss.'))
+        portals += 1;
     });
 
-    if (goals.length === 0) {
-      fail('level has no `goal` object — it can never be completed');
+    if (goals.length === 0 && portals === 0) {
+      // A hub has no goal: its portals are the way out.
+      fail('level has no `goal` (or `portal`) object — it can never be completed');
     } else if (goals.length > 1) {
       warn(`level has ${goals.length} goals; only the first one matters`);
     }

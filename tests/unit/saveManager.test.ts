@@ -14,42 +14,42 @@ function memoryStorage(): StorageLike & { dump: () => Map<string, string> } {
 describe('SaveManager', () => {
   it('starts with only the first level unlocked', () => {
     const save = new SaveManager(memoryStorage());
-    expect(save.isUnlocked('1-1')).toBe(true);
-    expect(save.isUnlocked('1-2')).toBe(false);
+    expect(save.isUnlocked('ghat')).toBe(true);
+    expect(save.isUnlocked('grove')).toBe(false);
   });
 
   it('persists unlocks across instances', () => {
     const storage = memoryStorage();
     const first = new SaveManager(storage);
-    first.unlock('1-2');
+    first.unlock('grove');
 
     const second = new SaveManager(storage);
-    expect(second.isUnlocked('1-2')).toBe(true);
+    expect(second.isUnlocked('grove')).toBe(true);
   });
 
   it('keeps the best values, never the worst', () => {
     const save = new SaveManager(memoryStorage());
-    save.recordBest('1-1', { coins: 10, score: 500 });
-    save.recordBest('1-1', { coins: 4, score: 900 });
+    save.recordBest('ghat', { coins: 10, score: 500 });
+    save.recordBest('ghat', { coins: 4, score: 900 });
 
-    expect(save.bestFor('1-1')).toEqual({ coins: 10, score: 900 });
+    expect(save.bestFor('ghat')).toEqual({ coins: 10, score: 900 });
   });
 
   it('resets to defaults', () => {
     const save = new SaveManager(memoryStorage());
-    save.unlock('1-2');
-    save.recordBest('1-1', { coins: 5, score: 50 });
+    save.unlock('grove');
+    save.recordBest('ghat', { coins: 5, score: 50 });
     save.reset();
 
-    expect(save.isUnlocked('1-2')).toBe(false);
-    expect(save.bestFor('1-1')).toBeUndefined();
+    expect(save.isUnlocked('grove')).toBe(false);
+    expect(save.bestFor('ghat')).toBeUndefined();
   });
 
   it('survives corrupt JSON', () => {
     const storage = memoryStorage();
     storage.setItem('decodify.save.v1', '{not json');
     const save = new SaveManager(storage);
-    expect(save.isUnlocked('1-1')).toBe(true);
+    expect(save.isUnlocked('ghat')).toBe(true);
   });
 
   it('discards saves from an unknown version', () => {
@@ -61,19 +61,19 @@ describe('SaveManager', () => {
 
   it('works with no storage at all (SSR / tests)', () => {
     const save = new SaveManager(null);
-    expect(save.isUnlocked('1-1')).toBe(true);
-    save.unlock('1-2');
-    expect(save.isUnlocked('1-2')).toBe(true);
+    expect(save.isUnlocked('ghat')).toBe(true);
+    save.unlock('grove');
+    expect(save.isUnlocked('grove')).toBe(true);
   });
 
   it('unlockAll unlocks every provided level id and persists', () => {
     const storage = memoryStorage();
     const first = new SaveManager(storage);
-    first.unlockAll(['1-1', '1-2', '1-3']);
+    first.unlockAll(['ghat', 'grove', 'thicket']);
 
     const second = new SaveManager(storage);
-    expect(second.isUnlocked('1-1')).toBe(true);
-    expect(second.isUnlocked('1-2')).toBe(true);
-    expect(second.isUnlocked('1-3')).toBe(true);
+    expect(second.isUnlocked('ghat')).toBe(true);
+    expect(second.isUnlocked('grove')).toBe(true);
+    expect(second.isUnlocked('thicket')).toBe(true);
   });
 });

@@ -6,7 +6,7 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'water' | 'thorns';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -49,7 +49,7 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'hub' | 'water' | 'grove' | 'thicket' | 'castle';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +58,16 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Optional full-screen background texture key (falls back to shapes). */
+  bg?: string;
+  /**
+   * The `bg` image is level-sized art placed in world space (it scrolls with
+   * the level at its native size) and already paints the floor, so solid and
+   * one-way tiles are not drawn. Only applies when the image file exists.
+   */
+  bgWorld?: boolean;
+  /** Draw stars / motes when the sky is dark. */
+  dark?: boolean;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -76,6 +86,10 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  /** HP, coins, gems or abilities changed (RunState). */
+  'run:changed': Record<string, never>;
+  'boss:hp': { name: string; hp: number; max: number };
+  'boss:defeated': { id: string };
   'tuning:changed': { key: string; value: number };
 }
 

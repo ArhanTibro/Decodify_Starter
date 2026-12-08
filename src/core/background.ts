@@ -6,8 +6,34 @@ import type { Theme } from '@/types';
  * Cheap parallax backdrop: three layers of shapes at different scroll factors.
  * No textures, no assets. Swap in tile sprites if you want a richer look.
  */
+/** True when the theme's level-sized art exists and paints the floor itself. */
+export function paintsFloor(scene: Phaser.Scene, theme: Theme): boolean {
+  return Boolean(theme.bgWorld && theme.bg && scene.textures.exists(theme.bg));
+}
+
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
+
+  // Real background art (if supplied) replaces the procedural layers.
+  if (theme.bg && scene.textures.exists(theme.bg)) {
+    const image = scene.add.image(0, 0, theme.bg).setOrigin(0).setDepth(DEPTH.background);
+    // World-space art (the Hub) scrolls with the level at its native size.
+    if (!theme.bgWorld) image.setDisplaySize(GAME.WIDTH, GAME.HEIGHT).setScrollFactor(0);
+    return;
+  }
+
+  if (theme.dark) {
+    const motes = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.background);
+    let s = 11;
+    for (let i = 0; i < 70; i++) {
+      s = (s * 9301 + 49297) % 233280;
+      const x = (s / 233280) * (GAME.WIDTH + widthPx * 0.05);
+      s = (s * 9301 + 49297) % 233280;
+      const y = (s / 233280) * GAME.HEIGHT * 0.7;
+      motes.fillStyle(theme.accent, 0.25 + (i % 3) * 0.15);
+      motes.fillCircle(x, y, 1 + (i % 2));
+    }
+  }
 
   // Sun / moon, pinned to the camera.
   const sun = scene.add

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { resolveTheme } from '@/config/theme';
+import { paintsFloor } from '@/core/background';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
@@ -78,6 +80,10 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    // Level-sized background art (the Hub) already shows the floor: keep the
+    // collision bodies but skip drawing solid / one-way tiles.
+    const painted = paintsFloor(this.scene, resolveTheme(this.def.theme));
+
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -89,6 +95,7 @@ export class LevelManager {
         switch (kind) {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
+            if (painted) break;
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
               .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
@@ -96,10 +103,15 @@ export class LevelManager {
             break;
           }
           case 'oneway':
+            if (painted) break;
             this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
+            break;
+          case 'water':
+          case 'thorns':
+            this.spawned.push(new Spikes(this.scene, px, py, kind));
             break;
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));

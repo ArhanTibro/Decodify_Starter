@@ -3,8 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * End-to-end smoke tests.
  *
- * They prove the built game boots, reaches a level, survives input, completes
- * a level, unlocks the next one, and starts it — all without a runtime error.
+ * They prove the built game boots into the Hub, survives input, that beating a
+ * boss and rescuing the villager returns to the Hub with the next portal open,
+ * and that the U judge shortcut unlocks every level — all without a runtime error.
  *
  *   npx playwright install chromium
  *   npm run test:e2e
@@ -36,79 +37,80 @@ async function bootToTitle(page: Page): Promise<void> {
   await expect.poll(() => activeScenes(page)).toContain('Title');
 }
 
-async function bootToLevel(page: Page): Promise<void> {
-  await bootToTitle(page);
-
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  expect(await activeScenes(page)).toContain('LevelSelect');
-
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(700);
-
-  const scenes = await activeScenes(page);
-  expect(scenes).toContain('Game');
-  expect(scenes).toContain('Hud');
+async function levelId(page: Page): Promise<string | undefined> {
+  return page.evaluate(
+    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game')?.levelDef?.id,
+  );
 }
 
-test('boots, starts 1-1, and survives movement input', async ({ page }) => {
+test('boots into the Hub and survives movement and attack input', async ({ page }) => {
   const errors = collectErrors(page);
-  await bootToLevel(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => levelId(page)).toBe('hub');
 
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(350);
-  await page.keyboard.press('Space');
+  await page.keyboard.press('KeyW');
   await page.waitForTimeout(350);
   await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(400);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
+test('beating the Ghat boss and rescuing the villager opens the next portal', async ({ page }) => {
   const errors = collectErrors(page);
-  await bootToLevel(page);
-
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
-  await page.evaluate(() => {
-    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const scene = game.scene.getScene('Game');
-    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
-  });
-
-  await page.waitForFunction(
-    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.isActive('Result'),
-    null,
-    { timeout: 8000 },
-  );
-
-  const result = await page.evaluate(() => {
-    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-    const scene = game.scene.getScene('Result');
-    const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
-    return {
-      outcome: scene?.result?.outcome ?? null,
-      unlocked: save?.unlocked ?? [],
-      best: save?.best ?? {},
-    };
-  });
-
-  expect(result.outcome).toBe('complete');
-  expect(result.unlocked).toContain('1-2');
-  expect(result.best['1-1']).toBeTruthy();
-
+  await bootToTitle(page);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(
-    () => {
-      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
-      const scene = game.scene.getScene('Game');
-      return game.scene.isActive('Game') && scene?.levelDef?.id === '1-2';
-    },
-    null,
-    { timeout: 8000 },
-  );
+  await expect.poll(() => levelId(page)).toBe('hub');
 
-  expect(await activeScenes(page)).toContain('Hud');
+  await page.evaluate(() =>
+    (window as { __DECODIFY__?: any }).__DECODIFY__.scene
+      .getScene('Game')
+      .scene.start('Game', { levelId: 'ghat' }),
+  );
+  await expect.poll(() => levelId(page)).toBe('ghat');
+
+  // Defeat the boss through the same path the hero's combo uses.
+  await page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    const boss = scene.groups.enemies.getChildren().find((enemy: any) => enemy.maxHp);
+    boss.hit(boss.hp, scene.player.x);
+  });
+  await page.waitForTimeout(600);
+
+  // Walk into the freed villager.
+  await page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    const captive = scene.captives[0];
+    scene.player.body.reset(captive.trigger.x, captive.trigger.y);
+  });
+
+  await expect.poll(() => levelId(page), { timeout: 8000 }).toBe('hub');
+  const portals = await page.evaluate(() =>
+    (window as { __DECODIFY__?: any }).__DECODIFY__.scene
+      .getScene('Game')
+      .groups.portals.getChildren()
+      .map((portal: any) => portal.options.locked),
+  );
+  expect(portals).toEqual([false, false, true, true]);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('U on Level Select unlocks every level', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('KeyL');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(300);
+
+  const unlocked = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null')?.unlocked ?? [],
+  );
+  expect(unlocked).toEqual(expect.arrayContaining(['hub', 'ghat', 'grove', 'thicket', 'keep']));
   expect(errors, errors.join('\n')).toEqual([]);
 });
