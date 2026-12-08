@@ -1,6 +1,6 @@
 /**
- * Hub art layout, in world pixels. Mirrors `LAYOUT` in
- * entities/backgrounds/build_hub.py (which paints `bg-hub`); change both together.
+ * Hub art layout, in world pixels. Matches the painted `bg-hub` image; if the
+ * art is repainted, update these positions with it.
  *
  * The art is 2880x540 (48:9): three 960-wide screens.
  *   0-960     campsite, where the player spawns

@@ -6,8 +6,7 @@
  * the placeholder with it; if not, the placeholder stays. Files are discovered
  * at build time with `import.meta.glob`, so a missing file never causes a 404.
  *
- * Drop zone for new art: `entities/<entity>/` in the project root. Copy a file
- * from there to `src/assets/<path below>` to put it in the game.
+ * To add art, save the file at `src/assets/<path below>`.
  */
 export interface AssetEntry {
   /** Texture key used everywhere in code. */
@@ -19,7 +18,7 @@ export interface AssetEntry {
 }
 
 export const ASSET_MANIFEST: AssetEntry[] = [
-  // Fire knight strip, built by entities/hero/build_hero.py (see src/content/player.ts).
+  // Fire knight strip, packed from the Elementals: Fire Knight pack (see src/content/player.ts).
   { key: 'hero', file: 'hero/hero.png', frame: { width: 216, height: 108 } },
   { key: 'npc', file: 'npc-captive/captive.png' },
   { key: 'walker', file: 'enemy-crawler/crawler.png', frame: { width: 32, height: 32 } },
@@ -34,7 +33,7 @@ export const ASSET_MANIFEST: AssetEntry[] = [
   { key: 'bg-castle', file: 'backgrounds/castle.png' },
   { key: 'bg-hub', file: 'backgrounds/hub.png' },
   // Shops-open copy of the Hub's middle screen. No placeholder: only drawn when
-  // the file exists. Built by entities/backgrounds/build_hub.py (see config/hub.ts).
+  // the file exists. Composed from the GandalfHardcore pack (see config/hub.ts).
   { key: 'bg-hub-shops-open', file: 'backgrounds/hub-shops-open.png' },
 ];
 

@@ -36,7 +36,7 @@ export function animKey(id: CreatureId): string {
   return `${CREATURES[id].key}-loop`;
 }
 
-/** Placeholders for missing strips + small generated textures (gem, water, thorns, cage). */
+/** Placeholders for missing strips + small generated textures (gem, water, thorns). */
 export function createCreaturePlaceholders(scene: Phaser.Scene): void {
   for (const art of Object.values(CREATURES) as CreatureArt[]) {
     if (scene.textures.exists(art.key)) continue;
@@ -90,13 +90,6 @@ export function createCreaturePlaceholders(scene: Phaser.Scene): void {
     }
   });
 
-  canvas(scene, 'slash', 48, 48, (ctx) => {
-    ctx.strokeStyle = '#fff4c2';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(10, 24, 28, -1.1, 1.1);
-    ctx.stroke();
-  });
 }
 
 export function registerCreatureAnims(scene: Phaser.Scene): void {

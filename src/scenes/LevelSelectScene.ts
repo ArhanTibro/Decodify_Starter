@@ -5,6 +5,7 @@ import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
+import { run } from '@/systems/RunState';
 import type { LevelDef } from '@/types';
 
 interface Card {
@@ -27,6 +28,9 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Reset on every (re)start: U restarts this scene, and stale cards would stay locked.
+    this.cards = [];
+    this.selected = 0;
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -74,14 +78,28 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    this.add
+      .text(
+        GAME.WIDTH / 2,
+        420,
+        run.allOpen
+          ? `JUDGE MODE · all levels, portals and shops open · invincible ${run.invincible ? 'ON' : 'OFF'} (U toggles)`
+          : 'U: unlock every level + invincible hero (judges)   ·   ESC: title',
+        { fontFamily: GAME.MONO, fontSize: '12px', color: run.invincible ? '#ffd166' : '#dbe7ff', backgroundColor: '#0b122099', padding: { x: 8, y: 4 } },
+      )
+      .setOrigin(0.5);
+
     this.select(0);
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
+    // Judge shortcut: unlock every level (SaveManager.unlockAll), open every
+    // portal and shop, and toggle hero invincibility.
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+      run.toggleJudgeMode();
       this.scene.restart();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
@@ -98,9 +116,11 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    // Fit every card on screen (5 levels: Hub + 4 portals).
+    const count = world.levels.length;
+    const gap = count > 3 ? 16 : 34;
+    const width = Math.min(230, Math.floor((GAME.WIDTH - 40 - gap * (count - 1)) / count));
     const height = 168;
-    const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -118,7 +138,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const name = this.add
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: width < 200 ? '19px' : '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },

@@ -10,8 +10,8 @@ import type { ComboKey } from '@/systems/InputManager';
  * └──────────────────────────────────────────────────────────────────┘
  *
  * The hero is the fire knight: src/assets/hero/hero.png, a 16-column grid of
- * 216×108 frames (frame size set in src/config/assets.ts), built from
- * entities/hero/Elementals_fire_knight_FREE_v1.1 by entities/hero/build_hero.py:
+ * 216×108 frames (frame size set in src/config/assets.ts), packed from the
+ * Elementals: Fire Knight pack:
  *
  *   0-7 idle | 8-15 run | 16-18 jump (rising) | 19-21 fall | 22-27 hurt
  *   28-38 1_atk | 39-50 2_atk | 51-60 3_atk | 61-78 sp_atk  (swing + recover)
@@ -19,7 +19,7 @@ import type { ComboKey } from '@/systems/InputManager';
  *
  * The art is 1x (the knight is ~44 px tall, matching the Hub art), and each
  * frame is centred on the knight's body so flipping left keeps him in place.
- * To change the art, edit and re-run build_hero.py, then update the arrays below.
+ * To change the art, repack the sheet in the same grid, then update the arrays below.
  *
  * To change abilities, subclass Player and return it from `createPlayer`.
  * docs/EXTENDING.md walks through both.

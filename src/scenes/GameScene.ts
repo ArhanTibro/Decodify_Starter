@@ -279,6 +279,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (run.invincible) return; // judge mode: enemies pass through harmlessly
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
     this.damagePlayer(enemy.contactDamage);

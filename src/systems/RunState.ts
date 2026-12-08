@@ -24,6 +24,10 @@ export class RunState {
   abilities: Abilities = { speed: 1, damage: 1, health: 1 };
   cleared = new Set<LevelId>();
   deaths = 0;
+  /** Judge mode (U on Level Select): every portal and shop open. Survives death and new runs. */
+  allOpen = false;
+  /** Judge mode: the hero takes no damage. Toggled with U on Level Select. */
+  invincible = false;
 
   constructor() {
     this.hp = this.maxHp;
@@ -45,12 +49,13 @@ export class RunState {
   isPortalOpen(level: string): boolean {
     const index = LEVEL_ORDER.indexOf(level as LevelId);
     if (index < 0) return false;
-    if (index === 0) return true;
+    if (index === 0 || this.allOpen) return true;
     return this.cleared.has(LEVEL_ORDER[index - 1]);
   }
 
   /** A shop opens once its captive is freed (its level cleared). */
   isShopOpen(ability: AbilityId): boolean {
+    if (this.allOpen) return true;
     return Object.entries(LEVEL_REWARD).some(
       ([level, reward]) => reward?.ability === ability && this.cleared.has(level as LevelId),
     );
@@ -94,6 +99,7 @@ export class RunState {
 
   /** Returns true when the hit was fatal. */
   takeDamage(amount: number): boolean {
+    if (this.invincible) return false;
     this.hp = Math.max(0, this.hp - amount);
     return this.hp <= 0;
   }
@@ -122,6 +128,13 @@ export class RunState {
     this.deaths = 0;
     this.abilities = { speed: 1, damage: 1, health: 1 };
     this.cleared.clear();
+    this.hp = this.maxHp;
+  }
+
+  /** U on Level Select: open everything; each press toggles invincibility. */
+  toggleJudgeMode(): void {
+    this.allOpen = true;
+    this.invincible = !this.invincible;
     this.hp = this.maxHp;
   }
 

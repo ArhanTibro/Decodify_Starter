@@ -60,4 +60,18 @@ describe('RunState', () => {
     expect(run.isShopOpen('speed')).toBe(false);
     expect(run.hp).toBe(run.maxHp);
   });
+
+  it('judge mode opens every portal and shop and blocks damage; U again toggles invincibility', () => {
+    const run = new RunState();
+    run.toggleJudgeMode();
+    expect(run.isPortalOpen('keep')).toBe(true);
+    expect(run.isShopOpen('health')).toBe(true);
+    expect(run.takeDamage(99)).toBe(false);
+    expect(run.hp).toBe(run.maxHp);
+    run.die();
+    expect(run.isPortalOpen('keep')).toBe(true);
+    run.toggleJudgeMode();
+    expect(run.invincible).toBe(false);
+    expect(run.takeDamage(99)).toBe(true);
+  });
 });
