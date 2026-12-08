@@ -204,9 +204,12 @@ See PLAN §6.1 for the exact names.
 
 ## Lane D: Art, audio and AI
 
-### [ ] D1 Hero art (`feat/d1-hero-art`)
-- [ ] Fire knight → `hero` / `hero-attack` sheets in `src/assets/`
-- [ ] `PLAYER_SPEC` frames + manifest frame size; collision box checked (tell Lane A)
+### [~] D1 Hero art (`feat/d1-hero-art`)
+- [x] Fire knight → `hero` sheet (`src/assets/hero/hero.png`, 28 frames of 100x68, 1x scale) built by `python3 entities/hero/build_hero.py`
+- [x] Idle (8), run (8), jump-up (3), fall (3), hurt (6) in `PLAYER_SPEC`; per-animation frame rates (`frameRates`)
+- [x] Old canvas-drawn hero removed from `textures.ts`
+- [x] Collision box 18x40 (torso + legs); spawn stands the box on the floor (`createPlayer`). **Lane A:** body is taller than one tile now
+- [ ] `hero-attack` sheet (1_atk, 2_atk, 3_atk, sp_atk, roll, defend, death are in the pack) for A1
 
 ### [ ] D2 Enemy art (`feat/d2-enemy-art`)
 - [ ] Bat, Rat, Slime, Mimic → `enemy-*` keys in the manifest
@@ -236,6 +239,7 @@ Add newest entries at the top. One line per finished WP: what changed, anything 
 
 | Time | WP | Branch | Notes |
 | :--- | :--- | :--- | :--- |
+| T+0:25 | D1 (part) | `feat/wp2.2-hub-level` | Fire knight is the hero: strip from `build_hero.py`, frames centred on the body so flipX keeps him in place, 1x art (~44 px tall: fits the 46 px shop doors). `PlayerSpec.frameRates` added; fall anim loops. `createPlayer` aligns the body's feet with the spawn tile's floor. Title hero scale 3 → 2. Attack/roll/defend/death frames still unpacked (for A1). |
 | T+0:15 | Planning | `feat/wp2.2-hub-level` | PLAN/PROGRESS reorganised into four parallel lanes (A combat, B hub/economy, C levels/bosses, D art/audio/AI) with Step 0 contracts, file ownership and checkpoints. Old WP numbers map to lanes in PLAN §6. |
 | T+0:10+ | 2.2a | `feat/wp2.2-hub-level` | Hub art + playable `hub.json` (3rd card on Level Select, always unlocked). Theme `bgWorld`: bg image scrolls with the world and tiles are not drawn (only if the PNG exists). `portal` entity (`src/entities/Portal.ts`): stand in it + press F (`input.consumeInteract()`) to travel to its `level`; `locked` portals show a sealed toast. Portal I points at `1-1` until `ghat` exists. Validator accepts portals instead of a goal (hub). Shop/portal pixel positions in `src/config/hub.ts`, mirrored in `build_hub.py` LAYOUT. Open shops: draw `bg-hub-shops-open` at x=960, crop per shop. Pack licence forbids redistributing raw files: keep `All Background Images/` out of the public repo. |
 | T+0:10 | 0.1 | `feat/wp0.1_foundation` | Asset manifest + auto-load from `src/assets/`, 5 themes, `story.ts`, title text, `entities/` drop folders, vitest pool fix. Starter levels 1-1/1-2 kept until the Hub lands. |

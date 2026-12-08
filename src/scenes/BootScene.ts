@@ -115,7 +115,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 316, PLAYER_SPEC.texture, 0).setScale(3);
+    const hero = this.add.sprite(centerX, 316, PLAYER_SPEC.texture, 0).setScale(2);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,

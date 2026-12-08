@@ -19,7 +19,8 @@ export interface AssetEntry {
 }
 
 export const ASSET_MANIFEST: AssetEntry[] = [
-  { key: 'hero', file: 'hero/hero.png', frame: { width: 32, height: 32 } },
+  // Fire knight strip, built by entities/hero/build_hero.py (see src/content/player.ts).
+  { key: 'hero', file: 'hero/hero.png', frame: { width: 100, height: 68 } },
   { key: 'npc', file: 'npc-captive/captive.png' },
   { key: 'walker', file: 'enemy-crawler/crawler.png', frame: { width: 32, height: 32 } },
   { key: 'coin', file: 'gold/gold.png' },
