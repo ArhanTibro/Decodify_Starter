@@ -11,6 +11,7 @@ export const PLAYER_ANIM = {
   jump: 'player-jump',
   fall: 'player-fall',
   hurt: 'player-hurt',
+  death: 'player-death',
 } as const;
 
 /**
@@ -37,6 +38,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
+  /** While stunned (taking a hit) the hero ignores input and plays `hurt`. */
+  private stunUntil = 0;
   private facing = 1;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
@@ -62,6 +65,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.invulnUntil;
   }
 
+  isStunned(time: number): boolean {
+    return time < this.stunUntil;
+  }
+
+  /** How long the death animation plays, in ms (0 when the spec has none). */
+  get deathDurationMs(): number {
+    const frames = this.spec.anims.death?.length ?? 0;
+    return (frames / (this.spec.frameRates?.death ?? 10)) * 1000;
+  }
+
+  private animDurationMs(frames: number[], rate = 1): number {
+    return (frames.length / rate) * 1000;
+  }
+
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
@@ -70,6 +87,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+
+    // --- taking a hit: no control until the hurt animation has played ----
+    if (this.isStunned(time)) {
+      if (onGround) {
+        this.body.setVelocityX(approach(this.body.velocity.x, 0, TUNING.runDecel * dt));
+      }
+      input.consumeJump();
+      this.setAlpha(0.45 + 0.25 * Math.sin(time / 55));
+      return;
+    }
 
     // --- coyote time + jump buffer -------------------------------------
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
@@ -151,6 +178,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead || this.isInvulnerable(time)) return false;
 
     this.invulnUntil = time + TUNING.invulnMs;
+    this.stunUntil =
+      time + this.animDurationMs(this.spec.anims.hurt, this.spec.frameRates?.hurt ?? 1);
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);
@@ -160,10 +189,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  /** Death animation. The scene decides when to restart. */
+  /** Death animation. The scene decides when to restart (see deathDurationMs). */
   kill(): void {
     if (this.dead) return;
     this.dead = true;
+    this.setAlpha(1);
+
+    if (this.spec.anims.death?.length) {
+      // Collapse where the hero stands (gravity and the floor still apply),
+      // then fade out once the animation has played.
+      this.body.setVelocityX(0);
+      this.play(PLAYER_ANIM.death, true);
+      this.setTint(0xff8a8a);
+      this.scene.time.delayedCall(150, () => this.clearTint());
+      this.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + PLAYER_ANIM.death, () => {
+        this.scene.tweens.add({ targets: this, alpha: 0, duration: 300, delay: 150 });
+      });
+      return;
+    }
+
+    // No death frames: the starter's pop-and-fade.
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);

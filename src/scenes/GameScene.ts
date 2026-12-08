@@ -229,7 +229,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    if (!gameState.loseLife()) this.playDeath(false);
   }
 
   private handleSpring(spring: Spring): void {
@@ -275,16 +275,23 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
+  /** Hazards and pits: lose a life, play the death, then retry or game over. */
   private killPlayer(): void {
+    if (this.dying || this.finished) return;
+    this.playDeath(gameState.loseLife());
+  }
+
+  /** Play the hero's death animation, then restart the level or end the run. */
+  private playDeath(retry: boolean): void {
     if (this.dying || this.finished) return;
     this.dying = true;
 
     this.player.kill();
-    const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
-    this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+    const wait = Math.max(780, this.player.deathDurationMs + 450);
+    this.time.delayedCall(wait, () => {
+      if (retry) this.scene.restart({ levelId: this.levelDef.id });
       else this.gameOver();
     });
   }

@@ -129,7 +129,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 316, PLAYER_SPEC.texture, 0).setScale(3);
+    const hero = this.add.sprite(centerX, 316, PLAYER_SPEC.texture, 0).setScale(2);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
@@ -153,7 +153,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move      SPACE   jump      ESC   pause      M   mute      ~   tuning',
+        '← →  move     W / ↑  jump     SPACE  attack     then A · S · D  combo     F  enter     ESC  pause',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
