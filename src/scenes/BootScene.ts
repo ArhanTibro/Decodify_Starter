@@ -3,6 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
+import { bindMuteToggle, playSfx } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
@@ -31,9 +32,9 @@ export class BootScene extends Phaser.Scene {
 /**
  * Preload: the place to load external files.
  *
- * The starter has none, so this scene is instant. It is still here because
- * every workshop participant eventually adds a sprite, and this is where it
- * goes. See docs/CHARACTERS.md for the full draw → export → load walkthrough.
+ * Loads any custom art discovered by src/config/assets.ts plus optional audio
+ * from public/audio/. Missing audio files are ignored at playback time so the
+ * game still boots and finishes silently.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -56,6 +57,17 @@ export class PreloadScene extends Phaser.Scene {
         this.load.image(entry.key, url);
       }
     }
+
+    // Optional audio tracks (place files in public/audio/ and match extensions)
+    this.load.audio('bgm-hub', 'audio/bgm-hub.mp3');
+    this.load.audio('bgm-boss', 'audio/bgm-boss.mp3');
+    this.load.audio('bgm-final-boss', 'audio/bgm-final-boss.mp3');
+
+    this.load.audio('sfx-jump', 'audio/sfx-jump.ogg');
+    this.load.audio('sfx-attack', 'audio/sfx-attack.ogg');
+    this.load.audio('sfx-coin', 'audio/sfx-coin.ogg');
+    this.load.audio('sfx-teleport', 'audio/sfx-teleport.ogg');
+    this.load.audio('sfx-click', 'audio/sfx-click.ogg');
   }
 
   create(): void {
@@ -77,6 +89,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    bindMuteToggle(this);
+
     const theme = resolveTheme('castle');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -139,7 +153,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A / D or ← →   move      SPACE   jump      ESC   pause      M   mute      ~   tuning',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
@@ -163,10 +177,13 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private play(): void {
+    playSfx(this, 'sfx-click');
     this.scene.start(SCENES.LEVEL_SELECT);
   }
 
   private resetProgress(): void {
+    playSfx(this, 'sfx-click');
+
     if (!this.resetArmed) {
       this.resetArmed = true;
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
