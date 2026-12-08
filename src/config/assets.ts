@@ -1,0 +1,46 @@
+/**
+ * Asset manifest: texture key -> art file in `src/assets/`.
+ *
+ * Every key already has a generated placeholder (src/core/textures.ts or a
+ * placeholder generator). If the matching file exists, PreloadScene replaces
+ * the placeholder with it; if not, the placeholder stays. Files are discovered
+ * at build time with `import.meta.glob`, so a missing file never causes a 404.
+ *
+ * Drop zone for new art: `entities/<entity>/` in the project root. Copy a file
+ * from there to `src/assets/<path below>` to put it in the game.
+ */
+export interface AssetEntry {
+  /** Texture key used everywhere in code. */
+  key: string;
+  /** Path relative to `src/assets/`. */
+  file: string;
+  /** Set for spritesheets; omit for single images. */
+  frame?: { width: number; height: number };
+}
+
+export const ASSET_MANIFEST: AssetEntry[] = [
+  { key: 'hero', file: 'hero/hero.png', frame: { width: 32, height: 32 } },
+  { key: 'npc', file: 'npc-captive/captive.png' },
+  { key: 'walker', file: 'enemy-crawler/crawler.png', frame: { width: 32, height: 32 } },
+  { key: 'coin', file: 'gold/gold.png' },
+  { key: 'goal', file: 'portal/portal.png' },
+  { key: 'tile-grass', file: 'tiles/top.png' },
+  { key: 'tile-dirt', file: 'tiles/fill.png' },
+  { key: 'tile-oneway', file: 'tiles/oneway.png' },
+  { key: 'bg-water', file: 'backgrounds/water.png' },
+  { key: 'bg-grove', file: 'backgrounds/grove.png' },
+  { key: 'bg-thicket', file: 'backgrounds/thicket.png' },
+  { key: 'bg-castle', file: 'backgrounds/castle.png' },
+  { key: 'bg-hub', file: 'backgrounds/hub.png' },
+];
+
+const FOUND = import.meta.glob('../assets/**/*.{png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+/** URL of a manifest file if it exists in `src/assets/`, otherwise undefined. */
+export function assetUrl(file: string): string | undefined {
+  return FOUND[`../assets/${file}`];
+}
