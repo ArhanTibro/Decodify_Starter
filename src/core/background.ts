@@ -6,17 +6,19 @@ import type { Theme } from '@/types';
  * Cheap parallax backdrop: three layers of shapes at different scroll factors.
  * No textures, no assets. Swap in tile sprites if you want a richer look.
  */
+/** True when the theme's level-sized art exists and paints the floor itself. */
+export function paintsFloor(scene: Phaser.Scene, theme: Theme): boolean {
+  return Boolean(theme.bgWorld && theme.bg && scene.textures.exists(theme.bg));
+}
+
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
   // Real background art (if supplied) replaces the procedural layers.
   if (theme.bg && scene.textures.exists(theme.bg)) {
-    scene.add
-      .image(0, 0, theme.bg)
-      .setOrigin(0)
-      .setDisplaySize(GAME.WIDTH, GAME.HEIGHT)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.background);
+    const image = scene.add.image(0, 0, theme.bg).setOrigin(0).setDepth(DEPTH.background);
+    // World-space art (the Hub) scrolls with the level at its native size.
+    if (!theme.bgWorld) image.setDisplaySize(GAME.WIDTH, GAME.HEIGHT).setScrollFactor(0);
     return;
   }
 

@@ -10,12 +10,21 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+/** Interact: enter portals (later: talk, shop). */
+const INTERACT_KEYS = ['KeyF'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...INTERACT_KEYS,
+]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
+  private interactQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -31,6 +40,7 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (INTERACT_KEYS.includes(event.code)) this.interactQueued = true;
     }
   };
 
@@ -73,6 +83,13 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per interact press (F). */
+  consumeInteract(): boolean {
+    if (!this.interactQueued) return false;
+    this.interactQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -82,6 +99,7 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.interactQueued = false;
   }
 
   destroy(): void {

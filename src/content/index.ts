@@ -3,6 +3,7 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Portal } from '@/entities/Portal';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +47,15 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+// Hub portal: stand in it and press F to travel to `level`.
+registerEntity('portal', (scene, spec) => {
+  return new Portal(scene, spec.x, spec.y, {
+    level: String(spec.level ?? ''),
+    name: String(spec.name ?? 'Portal'),
+    locked: spec.locked === true,
+  });
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

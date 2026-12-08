@@ -1,0 +1,61 @@
+import Phaser from 'phaser';
+import { DEPTH, GAME } from '@/config/game';
+import type { GameScene } from '@/scenes/GameScene';
+
+export interface PortalOptions {
+  /** Level id to travel to. */
+  level: string;
+  /** Destination name shown in the prompt. */
+  name: string;
+  /** A sealed portal shows a message instead of travelling. */
+  locked: boolean;
+}
+
+/** Trigger size: roughly the opening of the painted arch. */
+const WIDTH = 64;
+const HEIGHT = 150;
+
+/**
+ * A portal you enter with the interact key (F). The arch itself is painted
+ * into the Hub background, so this is an invisible trigger plus a prompt.
+ * GameScene checks the overlap and handles travel (see `updatePortals`).
+ */
+export class Portal extends Phaser.GameObjects.Zone {
+  declare body: Phaser.Physics.Arcade.StaticBody;
+
+  readonly options: PortalOptions;
+  private prompt: Phaser.GameObjects.Text;
+
+  constructor(scene: GameScene, x: number, y: number, options: PortalOptions) {
+    // `y` is the centre of the tile the portal stands in; its floor is 16 px below.
+    const floor = y + GAME.TILE_SIZE / 2;
+    super(scene, x, floor - HEIGHT / 2, WIDTH, HEIGHT);
+    this.options = options;
+
+    scene.add.existing(this);
+    scene.physics.add.existing(this, true);
+    scene.groups.portals.add(this);
+
+    const text = options.locked
+      ? `${options.name}\nThe mirror is shattered`
+      : `${options.name}\nPress F to enter`;
+    this.prompt = scene.add
+      .text(x, floor - 200, text, {
+        fontFamily: GAME.FONT,
+        fontSize: '13px',
+        color: options.locked ? '#c9c2d6' : '#e8fbff',
+        align: 'center',
+        backgroundColor: '#0d1117cc',
+        padding: { x: 8, y: 5 },
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.effects)
+      .setVisible(false);
+
+    this.once('destroy', () => this.prompt.destroy());
+  }
+
+  setHighlighted(on: boolean): void {
+    this.prompt.setVisible(on);
+  }
+}

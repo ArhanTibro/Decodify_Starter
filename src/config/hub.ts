@@ -1,0 +1,28 @@
+/**
+ * Hub art layout, in world pixels. Mirrors `LAYOUT` in
+ * entities/backgrounds/build_hub.py (which paints `bg-hub`); change both together.
+ *
+ * The art is 2880x540 (48:9): three 960-wide screens.
+ *   0-960     campsite, where the player spawns
+ *   960-1920  the three shops (rundown in `bg-hub`)
+ *   1920-2880 four portals: I is open (The Drowned Ghat), II-IV are broken mirrors
+ *
+ * `bg-hub-shops-open` is a 960x540 copy of the shop screen with the shops open.
+ * Draw it at x = SHOP_SCREEN_X over `bg-hub`; crop it to one shop's span to
+ * open shops one at a time. Shopkeepers stand behind each counter.
+ */
+export const HUB = {
+  width: 2880,
+  height: 540,
+  floorY: 480,
+  spawnX: 420,
+  shopScreenX: 960,
+  /** Shop centre x and the half-width of its building (sign and awning included). */
+  shops: {
+    speed: { x: 1140, halfWidth: 112 },
+    damage: { x: 1440, halfWidth: 112 },
+    health: { x: 1740, halfWidth: 112 },
+  },
+  /** Portal centres; each arch is 112 wide and 188 tall, standing on the floor. */
+  portals: [2060, 2290, 2520, 2750],
+} as const;
