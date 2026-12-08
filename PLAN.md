@@ -1,6 +1,6 @@
 # Decodify: The Curse of Haradhon (Execution Plan)
 
-> Time budget: **3 hours**. Features freeze at **T+2:30**. The last 30 minutes are for the README, `npm run check` and the demo video.
+> Time budget: **2 hours** (reduced from 3). Features freeze at **T+1:45**. The last 15 minutes are for the README, `npm run check` and the demo video.
 > Status of every item is tracked in [PROGRESS.md](PROGRESS.md). Read that file first before starting any work.
 
 ---
@@ -55,15 +55,15 @@ Difficulty rises with every portal. Level details (layout, hazards and boss patt
 
 ## 4. Placeholder asset strategy
 
-Final images will be supplied in **`D:\placeholder`**. Until then, every visual is a **generated placeholder** (canvas-drawn shapes plus text labels).
+Final images are dropped into the **`entities/` folder in the project root**, one subfolder per entity (`entities/hero/`, `entities/boss-son-1/`, …). Until then, every visual is a **generated placeholder** (canvas-drawn shapes). The `entities/` folder is a drop zone only and is **deleted in the final `dev` → `main` merge**.
 
-- A single asset manifest, `src/config/assets.ts`, maps each texture key to an expected file in `public/assets/`.
-- On boot, a key whose file exists is loaded from the file. A key whose file is missing keeps its **generated placeholder**, so the game never breaks because an image is missing.
-- To swap in real art: copy the file from `D:\placeholder` into `public/assets/<folder>/` using the name in the manifest. No code change is needed.
+- A single asset manifest, `src/config/assets.ts`, maps each texture key to a file in **`src/assets/<entity>/`**.
+- Files are discovered at build time (`import.meta.glob`): an existing file replaces the placeholder, and a missing file keeps the **generated placeholder**. There are no 404s and no console errors.
+- To swap in real art: copy the image from `entities/<entity>/` to `src/assets/<entity>/` under the manifest name, and adjust the frame size in the manifest if it differs.
 
-Expected files (sizes follow `docs/ASSETS.md`; this list grows as work continues):
+Expected files (sizes follow `docs/ASSETS.md`; this list grows as work continues; the source of truth is `src/config/assets.ts`):
 
-| Key | File (in `public/assets/`) | Size |
+| Key | File (in `src/assets/`) | Size |
 | :--- | :--- | :--- |
 | `hero` | `hero/hero.png` | 256×32 strip (idle, run×4, jump, fall, hurt) |
 | `hero-attack` | `hero/hero-attack.png` | strip, per-weapon swing frames |
@@ -87,7 +87,7 @@ Placeholder text (names, lines, shop descriptions) lives in `src/content/story.t
 - Create **one branch per work process (WP)** from the latest `dev`, then merge back into `dev` when the WP is done.
 - **Branch naming:** `feat/wp<milestone>.<n>-<short-slug>`, for example `feat/wp1.1-combat-core`. Use `fix/...` for fixes and `docs/...` for documentation-only changes.
 - After each WP, update the checklist and the handoff log in `PROGRESS.md`.
-- `PLAN.md` and `PROGRESS.md` exist only on `dev` and feature branches. **Delete both files in the final `dev` → `main` merge.**
+- `PLAN.md`, `PROGRESS.md` and the root `entities/` folder exist only on `dev` and feature branches. **Delete all three in the final `dev` → `main` merge.**
 
 ---
 
@@ -95,15 +95,15 @@ Placeholder text (names, lines, shop descriptions) lives in `src/content/story.t
 
 The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first (NPCs, enemies, levels, hero, tuning, pickups), then **7–11** (themes, movement, identity, cast, audio), then **12** (AI). Each WP lists the challenges it covers.
 
-### M0: Foundation (T+0:00 → T+0:15)
+### M0: Foundation (T+0:00 → T+0:10)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
-| **0.1** Foundation and placeholders | `feat/wp0.1-foundation` | Asset manifest with generated-placeholder fallback (`src/config/assets.ts`, Preload wiring). `src/content/story.ts` for names and lines. Four new themes (`water`, `grove`, `thicket`, `castle`) in `types.ts` + `theme.ts`. Title screen subtitle "The Curse of Haradhon" with the Decodify name unchanged. `world` layout in `worlds.ts`: Hub + L1–L4. | C4 (asset path), C7 |
+| **0.1** Foundation and placeholders | `feat/wp0.1_foundation` | Asset manifest with generated-placeholder fallback (`src/config/assets.ts`, Preload wiring). `src/content/story.ts` for names and lines. Four new themes (`water`, `grove`, `thicket`, `castle`) in `types.ts` + `theme.ts`. Title screen subtitle "The Curse of Haradhon" with the Decodify name unchanged. Art drop zone `entities/` + `src/assets/`. Vitest pool fix for newer Node. | C4 (asset path), C7 |
 
 **Done when:** the game boots with the new themes selectable, missing image files do not break anything, and `npm run check` is green.
 
-### M1: Combat Core (T+0:15 → T+0:50)
+### M1: Combat Core (T+0:10 → T+0:35)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
@@ -112,7 +112,7 @@ The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first
 
 **Done when:** you can kill enemies with every weapon, the combo chain works, dodge i-frames prevent damage, and the tests pass.
 
-### M2: Hub and Roguelike Loop (T+0:50 → T+1:25)
+### M2: Hub and Roguelike Loop (T+0:35 → T+1:00)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
@@ -122,7 +122,7 @@ The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first
 
 **Done when:** a full loop works: Hub → portal → die → back at the Hub with 10% banked and skills kept, rescue an NPC → its shop appears → buy an upgrade → it takes effect.
 
-### M3: Levels 1–3 and the Son Bosses (T+1:25 → T+2:05)
+### M3: Levels 1–3 and the Son Bosses (T+1:00 → T+1:30)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
@@ -133,25 +133,25 @@ The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first
 
 **Done when:** all three levels are playable start to boss, each boss can be beaten, and `npm run validate` passes.
 
-### M4: Final Level, Haradhon (T+2:05 → T+2:20)
+### M4: Final Level, Haradhon (T+1:30 → T+1:40)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
 | **4.1** Haradhon's Keep and the ending | `feat/wp4.1-final-boss` | Castle level, multi-phase Haradhon boss (reuses patterns from the sons plus a curse phase), ending scene "The curse is broken", credits. | C3, C9, C10 |
 
-### M5: Polish and Audio (T+2:20 → T+2:30, then feature freeze)
+### M5: Polish and Audio (T+1:40 → T+1:45, then feature freeze)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
-| **5.1** Juice and sound | `feat/wp5.1-polish-audio` | Synthesized WebAudio SFX (slash, hit, dodge, gold, boss roar) with no files needed, music loop if time allows, `M` mute persisted. Hit-stop, screen shake, damage numbers. Swap in real art from `D:\placeholder` if it has arrived. | C4, C11 |
+| **5.1** Juice and sound | `feat/wp5.1-polish-audio` | Synthesized WebAudio SFX (slash, hit, dodge, gold, boss roar) with no files needed, music loop if time allows, `M` mute persisted. Hit-stop, screen shake, damage numbers. Swap in real art from `entities/` if it has arrived. | C4, C11 |
 
-### M6: AI Bonus (optional; only if M0–M5 are green by T+2:20)
+### M6: AI Bonus (optional; only if M0–M5 are green by T+1:40)
 
 | WP | Branch | Scope | Challenges |
 | :--- | :--- | :--- | :--- |
 | **6.1** Reactive dialogue | `feat/wp6.1-ai-dialogue` | Possessed sons and Haradhon taunt based on run stats (deaths, gold, weapon) via `askLines`, with authored lines as the fallback. Never awaited in the game loop. | C12 |
 
-### M7: Submission (T+2:30 → T+3:00)
+### M7: Submission (T+1:45 → T+2:00)
 
 | WP | Branch | Scope |
 | :--- | :--- | :--- |

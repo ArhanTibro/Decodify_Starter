@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // `forks` fails to start workers on newer Node releases (26+); threads works everywhere.
+    pool: 'threads',
     include: ['tests/unit/**/*.test.ts'],
     reporters: ['default'],
   },

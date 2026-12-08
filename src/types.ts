@@ -49,7 +49,7 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'hub' | 'water' | 'grove' | 'thicket' | 'castle';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +58,10 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Optional full-screen background texture key (falls back to shapes). */
+  bg?: string;
+  /** Draw stars / motes when the sky is dark. */
+  dark?: boolean;
 }
 
 /** Payloads for the global event bus. Add your own events here. */

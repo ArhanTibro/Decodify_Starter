@@ -7,7 +7,6 @@ import type { Theme, ThemeName } from '@/types';
  * Add a theme here and it is instantly usable in any level JSON.
  */
 export const THEMES: Record<ThemeName, Theme> = {
-  // TODO(workshop): add your own theme here (challenge 7).
   meadow: {
     sky: 0x7dc4e8,
     hillFar: 0x9fd39a,
@@ -28,6 +27,53 @@ export const THEMES: Record<ThemeName, Theme> = {
     hillNear: 0x7c4f7e,
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
+  },
+  /** Haradhon's village: the hub with portals and shops. */
+  hub: {
+    sky: 0x2e2a4a,
+    hillFar: 0x4a3f66,
+    hillNear: 0x5e4a6e,
+    cloud: 0xc9a9c9,
+    accent: 0xffb457,
+    bg: 'bg-hub',
+  },
+  /** Level 1: The Drowned Ghat. */
+  water: {
+    sky: 0x4f8fb8,
+    hillFar: 0x3c7396,
+    hillNear: 0x2a5878,
+    cloud: 0xd8ecf6,
+    accent: 0x5fd0e8,
+    bg: 'bg-water',
+  },
+  /** Level 2: The Pale Grove (light forest). */
+  grove: {
+    sky: 0x9fd6b0,
+    hillFar: 0x6fb07a,
+    hillNear: 0x4a8f55,
+    cloud: 0xf2fbe8,
+    accent: 0xd8f27a,
+    bg: 'bg-grove',
+  },
+  /** Level 3: The Black Thicket (deep forest). */
+  thicket: {
+    sky: 0x0f1a14,
+    hillFar: 0x1a2b20,
+    hillNear: 0x24392a,
+    cloud: 0x3f5a44,
+    accent: 0x9be36a,
+    bg: 'bg-thicket',
+    dark: true,
+  },
+  /** Level 4: Haradhon's Keep. */
+  castle: {
+    sky: 0x1c0f1e,
+    hillFar: 0x3a1f33,
+    hillNear: 0x4f2a3c,
+    cloud: 0x8a3b4c,
+    accent: 0xff5a5a,
+    bg: 'bg-castle',
+    dark: true,
   },
 };
 

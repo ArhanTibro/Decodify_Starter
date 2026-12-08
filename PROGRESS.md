@@ -3,10 +3,11 @@
 > Read this first. It shows exactly where work stopped. The plan and the scope of each work process are in [PLAN.md](PLAN.md).
 > Update this file after every finished work process (WP) and milestone: tick the boxes, fill in the branch status, and add a line to the handoff log.
 
-**Current milestone:** M0: Foundation
-**Next WP to start:** WP 0.1 (`feat/wp0.1-foundation`)
+**Time budget:** 2 hours (feature freeze T+1:45)
+**Current milestone:** M1: Combat Core
+**Next WP to start:** WP 1.1 (`feat/wp1.1-combat-core`)
 **Integration branch:** `dev`
-**Placeholder art source:** `D:\placeholder` (empty so far; generated placeholders in use)
+**Art drop zone:** `entities/<entity>/` in the project root (empty so far; generated placeholders in use). Copy into `src/assets/<entity>/` using the names in `src/config/assets.ts`. Delete `entities/` before merging to `main`.
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done and merged into `dev`
 
@@ -16,27 +17,29 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done and merged into `de
 
 | Milestone | Target time | Status |
 | :--- | :--- | :--- |
-| M0 Foundation | T+0:15 | [ ] |
-| M1 Combat Core | T+0:50 | [ ] |
-| M2 Hub and Roguelike Loop | T+1:25 | [ ] |
-| M3 Levels 1–3 and Son Bosses | T+2:05 | [ ] |
-| M4 Final Level: Haradhon | T+2:20 | [ ] |
-| M5 Polish and Audio (freeze) | T+2:30 | [ ] |
-| M6 AI Bonus (optional) | T+2:30 | [ ] |
-| M7 Submission | T+3:00 | [ ] |
+| M0 Foundation | T+0:10 | [x] |
+| M1 Combat Core | T+0:35 | [ ] |
+| M2 Hub and Roguelike Loop | T+1:00 | [ ] |
+| M3 Levels 1–3 and Son Bosses | T+1:30 | [ ] |
+| M4 Final Level: Haradhon | T+1:40 | [ ] |
+| M5 Polish and Audio (freeze) | T+1:45 | [ ] |
+| M6 AI Bonus (optional) | T+1:45 | [ ] |
+| M7 Submission | T+2:00 | [ ] |
 
 ---
 
 ## M0: Foundation
 
-### [ ] WP 0.1 Foundation and placeholders (`feat/wp0.1-foundation`)
-- [ ] Asset manifest `src/config/assets.ts` with generated-placeholder fallback
-- [ ] Preload wiring loads only the files that exist and never errors on missing art
-- [ ] `src/content/story.ts` (names, lines, shop text placeholders)
-- [ ] Themes `water`, `grove`, `thicket`, `castle`
-- [ ] Title subtitle "The Curse of Haradhon" (Decodify name unchanged)
-- [ ] World structure in `worlds.ts` (Hub + L1–L4 stubs)
-- [ ] `npm run check` green
+### [x] WP 0.1 Foundation and placeholders (`feat/wp0.1_foundation`)
+- [x] Asset manifest `src/config/assets.ts` with generated-placeholder fallback
+- [x] Preload wiring loads only the files that exist (via `import.meta.glob`, no 404s)
+- [x] `src/content/story.ts` (names, lines, shop text placeholders)
+- [x] Themes `hub`, `water`, `grove`, `thicket`, `castle` (+ optional `bg` image, dark-sky motes)
+- [x] Title subtitle "The Curse of Haradhon" + tagline (Decodify name unchanged)
+- [x] Root `entities/` drop folders (one per entity) + `src/assets/`
+- [x] Vitest `pool: 'threads'` (default `forks` pool crashes on Node 26)
+- [x] `npm run check` green
+- Moved: level stubs (Hub + L1–L4) to WP 2.2 / M3
 
 ## M1: Combat Core
 
@@ -153,4 +156,5 @@ Add newest entries at the top. One line per finished WP: what changed, anything 
 
 | Time | WP | Branch | Notes |
 | :--- | :--- | :--- | :--- |
+| T+0:10 | 0.1 | `feat/wp0.1_foundation` | Asset manifest + auto-load from `src/assets/`, 5 themes, `story.ts`, title text, `entities/` drop folders, vitest pool fix. Starter levels 1-1/1-2 kept until the Hub lands in WP 2.2. |
 | T+0:00 | Planning | `dev` | PLAN.md and PROGRESS.md created. No code changes yet. |

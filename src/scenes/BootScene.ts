@@ -6,6 +6,8 @@ import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
+import { STORY } from '@/content/story';
+import { ASSET_MANIFEST, assetUrl } from '@/config/assets';
 import { save } from '@/systems/SaveManager';
 
 /**
@@ -39,29 +41,21 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
-    // them before drawing your own (see docs/CHARACTERS.md).
-    // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    // this.load.image('demo-npc', 'assets/demo-npc.png');
-    // this.load.spritesheet('demo-enemy', 'assets/demo-enemy.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // Your hero: an 8-frame strip, 32×32 per frame (256×32 total).
-    // this.load.spritesheet('my-hero', 'assets/hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // NPC or single sprite: a 32×32 PNG with a transparent background.
-    // this.load.image('npc-smith', 'assets/npc-smith.png');
-    //
-    // Then point `PLAYER_SPEC.texture` (src/content/player.ts) or the level
-    // object's `"texture"` at the new key.
+    // Replace generated placeholders with real art when the file exists.
+    // See src/config/assets.ts; missing files are skipped (no 404s).
+    for (const entry of ASSET_MANIFEST) {
+      const url = assetUrl(entry.file);
+      if (!url) continue;
+      if (this.textures.exists(entry.key)) this.textures.remove(entry.key);
+      if (entry.frame) {
+        this.load.spritesheet(entry.key, url, {
+          frameWidth: entry.frame.width,
+          frameHeight: entry.frame.height,
+        });
+      } else {
+        this.load.image(entry.key, url);
+      }
+    }
   }
 
   create(): void {
@@ -72,6 +66,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const FOOTER = 'Prototype build   ·   R twice resets saved progress';
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
   private footer!: Phaser.GameObjects.Text;
@@ -81,7 +77,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    const theme = resolveTheme('castle');
     createBackground(this, theme, GAME.WIDTH);
 
     const centerX = GAME.WIDTH / 2;
@@ -99,18 +95,31 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, STORY.subtitle, {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+        fontSize: '22px',
+        fontStyle: 'bold',
+        color: '#ff9a8a',
+        stroke: '#1b0f14',
+        strokeThickness: 4,
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    this.add
+      .text(centerX, 244, STORY.tagline, {
+        fontFamily: GAME.FONT,
+        fontSize: '14px',
+        color: '#eaf3ff',
+        align: 'center',
+        wordWrap: { width: 720 },
+      })
+      .setOrigin(0.5);
+
+    const hero = this.add.sprite(centerX, 316, PLAYER_SPEC.texture, 0).setScale(3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 300,
       duration: 420,
       yoyo: true,
       repeat: -1,
@@ -140,7 +149,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, FOOTER, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -163,7 +172,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER).setColor('#c9d6e8');
       });
       return;
     }
