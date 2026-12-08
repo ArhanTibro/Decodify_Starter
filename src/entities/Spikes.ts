@@ -7,15 +7,15 @@ import type { GameScene } from '@/scenes/GameScene';
 export class Spikes extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.spike);
+  constructor(scene: GameScene, x: number, y: number, texture: string = TEX.spike) {
+    super(scene, x, y, texture);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.setDepth(DEPTH.hazards);
 
     // Only the sharp lower half hurts; standing next to spikes is safe.
-    this.body.setSize(28, 15);
-    this.body.setOffset(2, 15);
+    this.body.setSize(28, texture === 'water' ? 22 : 15);
+    this.body.setOffset(2, texture === 'water' ? 10 : 15);
     scene.groups.hazards.add(this);
   }
 }

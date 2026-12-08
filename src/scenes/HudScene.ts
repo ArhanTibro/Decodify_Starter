@@ -5,6 +5,7 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import { run } from '@/systems/RunState';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -17,6 +18,10 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private gemsText!: Phaser.GameObjects.Text;
+  private bossBar!: Phaser.GameObjects.Container;
+  private bossFill!: Phaser.GameObjects.Rectangle;
+  private bossName!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -42,8 +47,14 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
+    this.add.image(104, 27, 'gem').setDepth(DEPTH.hud);
+    this.gemsText = this.add
+      .text(118, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#bff6ff' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(160, 27, '', { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -58,7 +69,7 @@ export class HudScene extends Phaser.Scene {
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -87,6 +98,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    this.createBossBar();
     this.refreshStats();
 
     this.unsubscribers.push(
@@ -94,6 +106,8 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('run:changed', () => this.refreshStats()),
+      bus.on('boss:hp', ({ name, hp, max }) => this.updateBoss(name, hp, max)),
     );
 
     if (level?.hint) {
@@ -113,11 +127,36 @@ export class HudScene extends Phaser.Scene {
   }
 
   private refreshStats(): void {
-    this.coinsText.setText(`${gameState.coins}`);
-    this.scoreText.setText(`SCORE ${gameState.score}`);
-    const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    this.coinsText.setText(`${run.coins}`);
+    this.gemsText.setText(`${run.gems}`);
+    const a = run.abilities;
+    this.scoreText.setText(`SPD ${a.speed}  DMG ${a.damage}  HP ${a.health}`);
+    const filled = '♥'.repeat(run.hp);
+    const empty = '♡'.repeat(Math.max(0, run.maxHp - run.hp));
+    this.livesText.setText(run.maxHp > 10 ? `♥ ${run.hp}/${run.maxHp}` : filled + empty);
+  }
+
+  private createBossBar(): void {
+    const w = 420;
+    const bg = this.add.rectangle(0, 0, w + 6, 18, 0x0b0508, 0.9).setStrokeStyle(2, 0x7a0f2a);
+    this.bossFill = this.add.rectangle(-w / 2, 0, w, 12, 0xd8324a).setOrigin(0, 0.5);
+    this.bossName = this.add
+      .text(0, -16, '', { fontFamily: GAME.FONT, fontSize: '14px', color: '#ffd6d6' })
+      .setOrigin(0.5, 1);
+    this.bossBar = this.add
+      .container(GAME.WIDTH / 2, 86, [bg, this.bossFill, this.bossName])
+      .setDepth(DEPTH.hud)
+      .setVisible(false);
+  }
+
+  private updateBoss(name: string, hp: number, max: number): void {
+    if (max <= 0 || hp <= 0) {
+      this.bossBar.setVisible(false);
+      return;
+    }
+    this.bossBar.setVisible(true);
+    this.bossName.setText(name);
+    this.bossFill.setScale(hp / max, 1);
   }
 
   private showToast(text: string): void {

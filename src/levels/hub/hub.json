@@ -10,7 +10,7 @@
   "legend": {
     "#": "solid"
   },
-  "hint": "Haradhon's village. Stand in Portal I and press F to travel.",
+  "hint": "Haradhon's village. Stand in an open portal and press F. Rescued villagers reopen their shops here.",
   "map": [
     "#........................................................................................#",
     "#........................................................................................#",
@@ -34,32 +34,29 @@
       "type": "portal",
       "x": 63.9,
       "y": 14,
-      "level": "1-1",
+      "level": "ghat",
       "name": "The Drowned Ghat"
     },
     {
       "type": "portal",
       "x": 71.1,
       "y": 14,
-      "level": "",
-      "name": "The Pale Grove",
-      "locked": true
+      "level": "grove",
+      "name": "The Pale Grove"
     },
     {
       "type": "portal",
       "x": 78.3,
       "y": 14,
-      "level": "",
-      "name": "The Black Thicket",
-      "locked": true
+      "level": "thicket",
+      "name": "The Black Thicket"
     },
     {
       "type": "portal",
       "x": 85.4,
       "y": 14,
-      "level": "",
-      "name": "Haradhon's Keep",
-      "locked": true
+      "level": "keep",
+      "name": "Haradhon's Keep"
     }
   ]
 }

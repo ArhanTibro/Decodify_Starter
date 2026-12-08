@@ -6,7 +6,7 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'water' | 'thorns';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -86,6 +86,10 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  /** HP, coins, gems or abilities changed (RunState). */
+  'run:changed': Record<string, never>;
+  'boss:hp': { name: string; hp: number; max: number };
+  'boss:defeated': { id: string };
   'tuning:changed': { key: string; value: number };
 }
 

@@ -4,6 +4,8 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Portal } from '@/entities/Portal';
+import { run } from '@/systems/RunState';
+import './world';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -53,7 +55,8 @@ registerEntity('portal', (scene, spec) => {
   return new Portal(scene, spec.x, spec.y, {
     level: String(spec.level ?? ''),
     name: String(spec.name ?? 'Portal'),
-    locked: spec.locked === true,
+    // Portal I is always open; the rest open as the run clears levels.
+    locked: !run.isPortalOpen(String(spec.level ?? '')),
   });
 });
 

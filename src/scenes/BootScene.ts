@@ -8,6 +8,8 @@ import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { STORY } from '@/content/story';
 import { ASSET_MANIFEST, assetUrl } from '@/config/assets';
+import { CREATURES, createCreaturePlaceholders, registerCreatureAnims } from '@/core/creatures';
+import { run } from '@/systems/RunState';
 import { save } from '@/systems/SaveManager';
 
 /**
@@ -56,12 +58,19 @@ export class PreloadScene extends Phaser.Scene {
         this.load.image(entry.key, url);
       }
     }
+    // Creature strips (enemies, bosses, captives, shopkeepers).
+    for (const art of Object.values(CREATURES)) {
+      const url = assetUrl(art.file);
+      if (url) this.load.spritesheet(art.key, url, { frameWidth: art.frame, frameHeight: art.frame });
+    }
   }
 
   create(): void {
     // Animations are registered *after* preload, so a custom hero sheet is
     // guaranteed to exist when the animation frames are resolved.
     registerAnimations(this, PLAYER_SPEC);
+    createCreaturePlaceholders(this);
+    registerCreatureAnims(this);
     this.scene.start(SCENES.TITLE);
   }
 }
@@ -127,7 +136,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+      .text(centerX, 392, 'Press ENTER to begin   ·   L for Level Select', {
         fontFamily: GAME.FONT,
         fontSize: '24px',
         color: '#ffd166',
@@ -139,7 +148,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A/D move   SPACE jump   J attack   F interact/enter   ESC pause',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
@@ -160,10 +169,13 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    this.input.keyboard?.on('keydown-L', () => this.scene.start(SCENES.LEVEL_SELECT));
   }
 
+  /** ENTER: a fresh run in the Hub. L: Level Select (judges, U unlocks all). */
   private play(): void {
-    this.scene.start(SCENES.LEVEL_SELECT);
+    run.reset();
+    this.scene.start(SCENES.GAME, { levelId: 'hub' });
   }
 
   private resetProgress(): void {

@@ -1,0 +1,158 @@
+import { animKey, CREATURES, fitBody, type CreatureId } from '@/core/creatures';
+import { Enemy } from '@/entities/Enemy';
+import type { GameScene } from '@/scenes/GameScene';
+
+/**
+ * The level roster, built on the Monsters Creatures Fantasy art:
+ *   Slime  (Ghat)     slow, tanky, hops over gaps
+ *   Rat    (Grove)    patrols, then charges when it sees you
+ *   Bat    (Thicket)  flies, swoops at you, returns to its roost
+ *   Mimic  (Keep)     a closed chest until you get close, then chases
+ */
+abstract class Creature extends Enemy {
+  protected dir = -1;
+
+  constructor(scene: GameScene, x: number, y: number, id: CreatureId, scale: number) {
+    super(scene, x, y, CREATURES[id].key, 0);
+    this.setScale(scale);
+    fitBody(this, id);
+    // Feet on the floor of the spawn tile.
+    const art = CREATURES[id];
+    this.y = y + 16 - scale * (art.body.y + art.body.h - art.frame / 2);
+    if (this.scene.anims.exists(animKey(id))) this.play(animKey(id));
+    scene.groups.enemies.add(this);
+  }
+
+  protected get game(): GameScene {
+    return this.scene as GameScene;
+  }
+
+  /** Distance to the player and which side they are on. */
+  protected sense(): { dx: number; dy: number; dist: number } {
+    const player = this.game.player;
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    return { dx, dy, dist: Math.hypot(dx, dy) };
+  }
+
+  protected patrol(speed: number): void {
+    if (this.body.blocked.left) this.dir = 1;
+    if (this.body.blocked.right) this.dir = -1;
+    const level = this.game.level;
+    if (level && this.body.blocked.down) {
+      const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
+      if (!level.isSolidAt(aheadX, this.body.bottom + 4)) this.dir *= -1;
+    }
+    this.setVelocityX(this.dir * speed);
+    this.setFlipX(this.dir < 0);
+  }
+}
+
+export class Slime extends Creature {
+  private nextHop = 0;
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, 'slime', 1.3);
+    this.hp = 3;
+    this.points = 120;
+    this.drop = 3;
+  }
+
+  protected tick(time: number): void {
+    this.patrol(40);
+    if (this.body.blocked.down && time > this.nextHop) {
+      this.nextHop = time + 1800 + Math.random() * 900;
+      this.setVelocityY(-360);
+    }
+  }
+}
+
+export class Rat extends Creature {
+  private chargeUntil = 0;
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, 'rat', 1.1);
+    this.hp = 2;
+    this.points = 100;
+  }
+
+  protected tick(time: number): void {
+    const { dx, dy } = this.sense();
+    if (time > this.chargeUntil && Math.abs(dx) < 240 && Math.abs(dy) < 48) {
+      this.dir = Math.sign(dx) || 1;
+      this.chargeUntil = time + 900;
+    }
+    this.patrol(time < this.chargeUntil ? 240 : 70);
+  }
+}
+
+export class Bat extends Creature {
+  private homeX: number;
+  private homeY: number;
+  private swoopUntil = 0;
+  private restUntil = 0;
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, 'bat', 1);
+    this.body.setAllowGravity(false);
+    this.homeX = x;
+    this.homeY = y;
+    this.y = y;
+    this.hp = 2;
+    this.points = 110;
+  }
+
+  protected tick(time: number): void {
+    const { dx, dy, dist } = this.sense();
+    if (time > this.restUntil && time > this.swoopUntil && dist < 280) {
+      this.swoopUntil = time + 1100;
+      this.restUntil = time + 2600;
+      this.scene.physics.velocityFromRotation(Math.atan2(dy, dx), 210, this.body.velocity);
+    } else if (time > this.swoopUntil) {
+      // Drift home with a lazy figure-of-eight.
+      const tx = this.homeX + Math.sin(time / 700) * 40;
+      const ty = this.homeY + Math.sin(time / 350) * 12;
+      this.setVelocity((tx - this.x) * 2.5, (ty - this.y) * 2.5);
+    }
+    this.setFlipX(this.body.velocity.x < 0);
+  }
+
+  protected override onHurt(fromX: number): void {
+    this.swoopUntil = 0;
+    this.setVelocity((this.x < fromX ? -1 : 1) * 180, -80);
+  }
+}
+
+export class Mimic extends Creature {
+  private awake = false;
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, 'mimic', 1.2);
+    this.hp = 5;
+    this.points = 200;
+    this.drop = 5;
+    this.contactDamage = 2;
+    this.anims.stop();
+    this.setFrame(0);
+  }
+
+  protected tick(): void {
+    const { dx, dist } = this.sense();
+    if (!this.awake) {
+      this.setVelocityX(0);
+      if (dist < 170) {
+        this.awake = true;
+        this.anims.play(animKey('mimic'));
+        this.setVelocityY(-260);
+      }
+      return;
+    }
+    if (Math.abs(dx) > 8) this.dir = Math.sign(dx);
+    this.patrol(115);
+  }
+
+  protected override onHurt(fromX: number): void {
+    this.awake = true;
+    super.onHurt(fromX);
+  }
+}

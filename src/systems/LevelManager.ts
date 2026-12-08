@@ -109,6 +109,10 @@ export class LevelManager {
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
             break;
+          case 'water':
+          case 'thorns':
+            this.spawned.push(new Spikes(this.scene, px, py, kind));
+            break;
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;

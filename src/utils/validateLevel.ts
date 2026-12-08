@@ -135,7 +135,9 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
-      if (object.type === 'portal') portals += 1;
+      // Portals (hub), a captive or a boss can also end a level.
+      if (object.type === 'portal' || object.type === 'captive' || object.type.startsWith('boss.'))
+        portals += 1;
     });
 
     if (goals.length === 0 && portals === 0) {

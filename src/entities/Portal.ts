@@ -52,7 +52,20 @@ export class Portal extends Phaser.GameObjects.Zone {
       .setDepth(DEPTH.effects)
       .setVisible(false);
 
-    this.once('destroy', () => this.prompt.destroy());
+    // An open portal glows (the painted arches II-IV show broken mirrors).
+    let glow: Phaser.GameObjects.Ellipse | undefined;
+    if (!options.locked) {
+      glow = scene.add
+        .ellipse(x, floor - 86, 84, 150, 0x7fe0ff, 0.35)
+        .setDepth(DEPTH.items)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      scene.tweens.add({ targets: glow, alpha: 0.12, duration: 900, yoyo: true, repeat: -1 });
+    }
+
+    this.once('destroy', () => {
+      this.prompt.destroy();
+      glow?.destroy();
+    });
   }
 
   setHighlighted(on: boolean): void {

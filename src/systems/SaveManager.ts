@@ -21,7 +21,7 @@ export interface SaveData {
 }
 
 /** The Hub is always open so it can be reached from Level Select. */
-const DEFAULT_UNLOCKED = ['1-1', 'hub'];
+const DEFAULT_UNLOCKED = ['hub', 'ghat'];
 
 function defaultSave(): SaveData {
   return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
