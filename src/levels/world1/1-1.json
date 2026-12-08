@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Move with A / D or the arrow keys. Jump with Space. Land on enemies to stomp them.",
+  "hint": "Move with the arrow keys, jump with W or Up. Space attacks; A, S, D continue the combo.",
   "map": [
     "................................................................",
     "................................................................",

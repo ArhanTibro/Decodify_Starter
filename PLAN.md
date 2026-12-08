@@ -186,7 +186,7 @@ Each WP is a branch. Order inside a lane matters; lanes do not wait for each oth
 
 | WP | Branch | Scope | Needs |
 | :--- | :--- | :--- | :--- |
-| **A1** Hero combat and dodge | `feat/a1-combat-core` | `Hero` via `createPlayer`. Attack `J`/`X`, dodge `K`/`Shift`, switch weapon `Q`/`E`. `src/config/weapons.ts` (damage, range, speed, combo chain). Hitboxes hit any `Damageable` in `groups.enemies`. Combo chain (time windows). Dodge cooldown, charges, i-frames. Player HP instead of one-hit lives, emits `player:hp`. HUD HP bar + dodge pips. Stats from `getHeroStats()`. | Step 0 |
+| **A1** Hero combat and dodge | `feat/a1-combat-core` | `Hero` via `createPlayer`. **Done:** sequence combo Space → A → S → D (1_atk, 2_atk, 3_atk, sp_atk) with per-step hit areas in `PLAYER_SPEC.combo`; arrows move, W/Up jump. **To do:** dodge `K`/`Shift`, switch weapon `Q`/`E`, `src/config/weapons.ts` (damage, range, speed). Hitboxes hit any `Damageable` in `groups.enemies` (now: a hit defeats the enemy). Dodge cooldown, charges, i-frames. Player HP instead of one-hit lives, emits `player:hp`. HUD HP bar + dodge pips. Stats from `getHeroStats()`. | Step 0 |
 | **A2** Enemies with HP | `feat/a2-enemies` | `Enemy` implements `Damageable`: HP, hurt flash, knockback, contact damage. Roster built for the art we have: **Bat** (flying, swoops; the water-wisp role), **Rat** (fast ground charger), **Slime** (slow, splits or hops), **Mimic** (ambush chest). Ranged "Shade Archer" only if time allows (no art). Unit tests for damage and combo logic. | A1 |
 | **A3** Gold drops | `feat/a3-gold` | `gold` entity and drops on `enemy:killed`; adds to carried gold through Lane B's `gameState` API. | A2; B1 (stub `addGold` until then) |
 | **A4** Bow + spear feel | `feat/a4-weapons` | Arrow projectile, spear reach, per-weapon tuning. Throwables if time allows. | A1 |
@@ -230,9 +230,10 @@ C2–C5 are independent of each other once C1 is in; if Lane C gets a helper, sp
 
 | Action | Keys |
 | :--- | :--- |
-| Move | `A`/`D`, Left/Right |
-| Jump | `Space`, `W`, `Z`, Up |
-| Attack (combo) | `J` or `X` |
+| Move | Left / Right arrows |
+| Jump | `W`, Up, `Z` |
+| Attack | `Space` (1_atk) |
+| Combo (in sequence, while the previous attack plays) | `Space` → `A` (2_atk) → `S` (3_atk) → `D` (sp_atk) |
 | Dodge | `K` or `Shift` |
 | Switch weapon | `Q` / `E` |
 | Interact (portal, shop, NPC) | `F` (done for portals) |

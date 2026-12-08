@@ -18,7 +18,7 @@ Fill in your name when you take a lane. Update **Now** whenever you start a new 
 
 | Lane | Owner | Now on | Branch | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| A: Combat | _name_ | A1 | `feat/a1-combat-core` | [ ] |
+| A: Combat | _name_ | A1 | `feat/a1-combat-core` | [~] |
 | B: Hub and economy | _name_ | B1 | `feat/b1-run-economy` | [ ] |
 | C: Levels and bosses | _name_ | C1 | `feat/c1-boss-framework` | [ ] |
 | D: Art, audio and AI | _name_ | D1 | `feat/d1-hero-art` | [ ] |
@@ -98,11 +98,14 @@ See PLAN §6.1 for the exact names.
 
 ## Lane A: Combat
 
-### [ ] A1 Hero combat and dodge (`feat/a1-combat-core`)
-- [ ] `Hero` subclass via `createPlayer`
+### [~] A1 Hero combat and dodge (`feat/a1-combat-core`)
+- [x] `Hero` subclass via `createPlayer` (`src/entities/Hero.ts`)
+- [x] Controls: arrows move, W/Up/Z jump, Space attacks (A/S/D no longer move)
+- [x] Sequence combo: Space 1_atk → A 2_atk → S 3_atk → D sp_atk; next key counts during the swing (queued) or recovery; wrong keys ignored. Data in `PLAYER_SPEC.combo`
+- [~] Hit areas per step on impact frames; a hit defeats the enemy for now (switch to `Damageable` HP)
+- [x] Damage: a hit stuns the hero for the `take_hit` animation (no control, knockback slows on the ground), then blinks while invulnerable
+- [x] Death: `death` animation where he stands, then fade; the level waits for it before restarting / game over (also on the last life lost to an enemy)
 - [ ] Weapon table `src/config/weapons.ts` (Sword, Dagger, Bow, Spear)
-- [ ] Attack hitboxes against any `Damageable` in `groups.enemies`
-- [ ] Fixed combo chain (time windows)
 - [ ] Dodge: cooldown, charges, i-frames (config-driven)
 - [ ] Player HP (emits `player:hp`), HUD HP bar + dodge pips
 - [ ] Stats read from `getHeroStats()`
@@ -209,7 +212,9 @@ See PLAN §6.1 for the exact names.
 - [x] Idle (8), run (8), jump-up (3), fall (3), hurt (6) in `PLAYER_SPEC`; per-animation frame rates (`frameRates`)
 - [x] Old canvas-drawn hero removed from `textures.ts`
 - [x] Collision box 18x40 (torso + legs); spawn stands the box on the floor (`createPlayer`). **Lane A:** body is taller than one tile now
-- [ ] `hero-attack` sheet (1_atk, 2_atk, 3_atk, sp_atk, roll, defend, death are in the pack) for A1
+- [x] Attack frames (1_atk, 2_atk, 3_atk, sp_atk) in the same sheet: now a 16-column grid of 216x108 frames
+- [x] Death frames (13) in the sheet
+- [ ] roll (dodge), defend frames: pack when the dodge needs them
 
 ### [ ] D2 Enemy art (`feat/d2-enemy-art`)
 - [ ] Bat, Rat, Slime, Mimic → `enemy-*` keys in the manifest
@@ -239,6 +244,8 @@ Add newest entries at the top. One line per finished WP: what changed, anything 
 
 | Time | WP | Branch | Notes |
 | :--- | :--- | :--- | :--- |
+| T+0:45 | A1 (part) | `feat/a1-combat-core` | Hero damage + death. `Player.hurt` stuns for the hurt animation (`isStunned()`), `Player.kill` plays `anims.death` and fades (falls back to the old pop if a spec has no death frames). `GameScene.playDeath(retry)` waits `player.deathDurationMs`; enemy hit on the last life now plays the death too (was an instant game over). **Lane B:** hook the death rule (return to Hub, bank 10%) into `playDeath`. |
+| T+0:35 | A1 (part) | `feat/a1-combat-core` | New controls: arrows move, W/Up/Z jump, Space attack, A/S/D continue the combo in sequence (`input.consumeCombo()`). `Hero` (`src/entities/Hero.ts`) runs the combo from `PLAYER_SPEC.combo` (swing/recover frames, frame rate, hit frames, hit area). Hero sheet is now 216x108 frames in a 16-column grid (body offset 99/68). Hits call `enemy.kill()` until enemies get HP. Touch controls have no attack button yet. Branched from `feat/d1-hero-art`. |
 | T+0:25 | D1 (part) | `feat/wp2.2-hub-level` | Fire knight is the hero: strip from `build_hero.py`, frames centred on the body so flipX keeps him in place, 1x art (~44 px tall: fits the 46 px shop doors). `PlayerSpec.frameRates` added; fall anim loops. `createPlayer` aligns the body's feet with the spawn tile's floor. Title hero scale 3 → 2. Attack/roll/defend/death frames still unpacked (for A1). |
 | T+0:15 | Planning | `feat/wp2.2-hub-level` | PLAN/PROGRESS reorganised into four parallel lanes (A combat, B hub/economy, C levels/bosses, D art/audio/AI) with Step 0 contracts, file ownership and checkpoints. Old WP numbers map to lanes in PLAN §6. |
 | T+0:10+ | 2.2a | `feat/wp2.2-hub-level` | Hub art + playable `hub.json` (3rd card on Level Select, always unlocked). Theme `bgWorld`: bg image scrolls with the world and tiles are not drawn (only if the PNG exists). `portal` entity (`src/entities/Portal.ts`): stand in it + press F (`input.consumeInteract()`) to travel to its `level`; `locked` portals show a sealed toast. Portal I points at `1-1` until `ghat` exists. Validator accepts portals instead of a goal (hub). Shop/portal pixel positions in `src/config/hub.ts`, mirrored in `build_hub.py` LAYOUT. Open shops: draw `bg-hub-shops-open` at x=960, crop per shop. Pack licence forbids redistributing raw files: keep `All Background Images/` out of the public repo. |
