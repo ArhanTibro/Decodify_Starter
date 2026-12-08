@@ -1,5 +1,6 @@
 import level11 from './world1/1-1.json';
 import level12 from './world1/1-2.json';
+import hub from './hub/hub.json';
 import type { LevelDef } from '@/types';
 
 /**
@@ -26,6 +27,9 @@ export const WORLDS: World[] = [
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
+      // Haradhon's village. Listed here so Level Select reaches it until
+      // WP 2.2 routes Title -> Hub directly.
+      hub as unknown as LevelDef,
       // TODO(workshop): add your level here (challenge 3).
     ],
   },

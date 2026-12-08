@@ -32,6 +32,9 @@ export const ASSET_MANIFEST: AssetEntry[] = [
   { key: 'bg-thicket', file: 'backgrounds/thicket.png' },
   { key: 'bg-castle', file: 'backgrounds/castle.png' },
   { key: 'bg-hub', file: 'backgrounds/hub.png' },
+  // Shops-open copy of the Hub's middle screen. No placeholder: only drawn when
+  // the file exists. Built by entities/backgrounds/build_hub.py (see config/hub.ts).
+  { key: 'bg-hub-shops-open', file: 'backgrounds/hub-shops-open.png' },
 ];
 
 const FOUND = import.meta.glob('../assets/**/*.{png,webp}', {

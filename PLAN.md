@@ -2,6 +2,7 @@
 
 > Time budget: **2 hours** (reduced from 3). Features freeze at **T+1:45**. The last 15 minutes are for the README, `npm run check` and the demo video.
 > Status of every item is tracked in [PROGRESS.md](PROGRESS.md). Read that file first before starting any work.
+> **Working in parallel:** the team splits into four lanes (§6). Do Step 0 (§6.1) first, then stay inside your lane's files (§6.2).
 
 ---
 
@@ -18,7 +19,7 @@ The hero travels out from the village (the **Hub**) through four portals, defeat
 | 3 | **The Black Thicket** | Deep forest: dark, thorns, limited sight | Youngest son (possessed) |
 | 4 | **Haradhon's Keep** | Castle: final, unlocked after the three sons are freed | **Haradhon** (curse core) |
 
-Difficulty rises with every portal. Level details (layout, hazards and boss patterns) will be written per level when each work process starts.
+Difficulty rises with every portal. Level details (layout, hazards and boss patterns) will be written per level when each work process starts. Level ids: `ghat`, `grove`, `thicket`, `keep`; the Hub is `hub`.
 
 ---
 
@@ -48,7 +49,7 @@ Difficulty rises with every portal. Level details (layout, hazards and boss patt
 - `npm run check` must pass at every milestone (validate, typecheck, test and build).
 - No API keys in `src/`. Never commit `.env.local`.
 - The game must boot and finish with the AI server **off**.
-- Do not edit `docs/*.md`. `README.md` is edited only in M7 (to add the R6 summary).
+- Do not edit `docs/*.md`. `README.md` is edited only in WP B5 (to add the R6 summary).
 - Every level and boss must be reachable via Level Select + `U` so judges can test them.
 
 ---
@@ -57,105 +58,171 @@ Difficulty rises with every portal. Level details (layout, hazards and boss patt
 
 Final images are dropped into the **`entities/` folder in the project root**, one subfolder per entity (`entities/hero/`, `entities/boss-son-1/`, …). Until then, every visual is a **generated placeholder** (canvas-drawn shapes). The `entities/` folder is a drop zone only and is **deleted in the final `dev` → `main` merge**.
 
-- A single asset manifest, `src/config/assets.ts`, maps each texture key to a file in **`src/assets/<entity>/`**.
+- A single asset manifest, `src/config/assets.ts`, maps each texture key to a file in **`src/assets/`**. It is the source of truth for keys, paths and frame sizes.
 - Files are discovered at build time (`import.meta.glob`): an existing file replaces the placeholder, and a missing file keeps the **generated placeholder**. There are no 404s and no console errors.
-- To swap in real art: copy the image from `entities/<entity>/` to `src/assets/<entity>/` under the manifest name, and adjust the frame size in the manifest if it differs.
+- To swap in real art: copy (or export) the image from `entities/<entity>/` to `src/assets/` under the manifest path, and set the frame size in the manifest if it differs.
+- **Every gameplay lane codes against texture keys, never file paths.** Lane D swaps the art in behind those keys, so nobody waits for art.
+- **Licenses:** before using a pack, read its licence file. The GandalfHardcore pack (hub art) forbids redistributing the raw files: ship only the composed images in `src/assets/`, and keep raw packs out of public commits.
 
-Expected files (sizes follow `docs/ASSETS.md`; this list grows as work continues; the source of truth is `src/config/assets.ts`):
+Art that has arrived (Lane D integrates it):
 
-| Key | File (in `src/assets/`) | Size |
+| Drop folder | Contents | Goes to |
 | :--- | :--- | :--- |
-| `hero` | `hero/hero.png` | 256×32 strip (idle, run×4, jump, fall, hurt) |
-| `hero-attack` | `hero/hero-attack.png` | strip, per-weapon swing frames |
-| `npc-captive-*` | `npc/captive-1.png` … | 32×32 |
-| `shopkeeper-*` | `npc/shop-speed.png`, `shop-damage.png`, `shop-health.png` | 32×32 |
-| `portal` | `world/portal.png` | 48×96 |
-| `enemy-*` | `enemy/<name>.png` | 2-frame strips, 64×32 |
-| `boss-son-1..3` | `boss/son-1.png` … | 64×64 (2-frame strip 128×64) |
-| `boss-haradhon` | `boss/haradhon.png` | 96×96 |
-| `weapon-*` | `items/sword.png`, `dagger.png`, `bow.png`, `spear.png`, `arrow.png` | 32×32 |
-| `tiles-*` | `tiles/<theme>-solid.png` | 32×32 |
-| `bg-*` | `bg/<level>.png` | 960×540 |
+| `entities/backgrounds/All Background Images/` | GandalfHardcore pack | Hub done (`build_hub.py`); reuse for level backgrounds and tiles |
+| `entities/hero/Elementals_fire_knight_FREE_v1.1/` | Fire knight sheets | `hero`, `hero-attack` |
+| `entities/enemy/Monsters Creatures Fantasy 2/` | Bat, Mimic, Rat, Slime | Enemy roster (see Lane A, WP A2) |
 
 Placeholder text (names, lines, shop descriptions) lives in `src/content/story.ts` so the writing can be replaced in one place.
 
 ---
 
-## 5. Git workflow
+## 5. Git workflow (parallel)
 
 - `dev` is the integration branch and always stays green (`npm run check`).
-- Create **one branch per work process (WP)** from the latest `dev`, then merge back into `dev` when the WP is done.
-- **Branch naming:** `feat/wp<milestone>.<n>-<short-slug>`, for example `feat/wp1.1-combat-core`. Use `fix/...` for fixes and `docs/...` for documentation-only changes.
-- After each WP, update the checklist and the handoff log in `PROGRESS.md`.
+- One branch per WP, cut from the **latest** `dev`: `feat/<lane><n>-<slug>`, e.g. `feat/a1-combat-core`. Use `fix/...` and `docs/...` as before.
+- **Merge small and often.** Merge into `dev` as soon as a slice works and `npm run check` is green; do not sit on a branch for the whole session. Pull `dev` into your branch (`git pull origin dev`) before you merge and at every checkpoint (§6.4).
+- **Stay inside your lane's files** (§6.2). If you must touch a file owned by another lane, keep the change tiny, say so in the PR/handoff, and tell the owner.
+- **Shared files are append-only** (§6.3): add your lines in your own marked block; do not reformat or reorder others' code.
+- After each WP: tick the boxes in `PROGRESS.md`, set the lane status, and add one line to the handoff log. Edit only your lane's section to avoid conflicts there too.
 - `PLAN.md`, `PROGRESS.md` and the root `entities/` folder exist only on `dev` and feature branches. **Delete all three in the final `dev` → `main` merge.**
 
 ---
 
-## 6. Milestones and work processes
+## 6. Parallel work plan
 
-The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first (NPCs, enemies, levels, hero, tuning, pickups), then **7–11** (themes, movement, identity, cast, audio), then **12** (AI). Each WP lists the challenges it covers.
+Four lanes run at the same time, one person each. With three people, Lane D's art work is shared out and its audio/AI work is cut first (§8).
 
-### M0: Foundation (T+0:00 → T+0:10)
-
-| WP | Branch | Scope | Challenges |
+| Lane | Focus | Covers | Challenges |
 | :--- | :--- | :--- | :--- |
-| **0.1** Foundation and placeholders | `feat/wp0.1_foundation` | Asset manifest with generated-placeholder fallback (`src/config/assets.ts`, Preload wiring). `src/content/story.ts` for names and lines. Four new themes (`water`, `grove`, `thicket`, `castle`) in `types.ts` + `theme.ts`. Title screen subtitle "The Curse of Haradhon" with the Decodify name unchanged. Art drop zone `entities/` + `src/assets/`. Vitest pool fix for newer Node. | C4 (asset path), C7 |
+| **A — Combat** | Hero, weapons, dodge, HP, enemies, gold drops | old WP 1.1, 1.2 | C2, C5, C6, C8 |
+| **B — Hub and economy** | Save v2, run/death rule, Title → Hub, rescue, shops | old WP 2.1, 2.2 (rest), 2.3 | C1, C6, C10 |
+| **C — Levels and bosses** | Boss framework, the four levels, hazards, ending | old WP 3.1–3.4, 4.1 | C2, C3, C7, C9, C10 |
+| **D — Art, audio and AI** | Swap in real art, level backgrounds/tiles, SFX, AI dialogue | old WP 5.1, 6.1 + art | C4, C7, C11, C12 |
 
-**Done when:** the game boots with the new themes selectable, missing image files do not break anything, and `npm run check` is green.
+### 6.0 Already built: the Hub (branch `feat/wp2.2-hub-level`)
 
-### M1: Combat Core (T+0:10 → T+0:35)
+Decisions made while building the Hub. They are part of the plan now; build on them rather than around them.
 
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **1.1** Hero combat and dodge | `feat/wp1.1-combat-core` | `Player` subclass `Hero` (via `createPlayer`). Attack key (`J`/`X`), dodge key (`K`/`Shift`). Weapon data table `src/config/weapons.ts` (Sword, Dagger, Bow, Spear: damage, range, speed, combo chain). Hitbox system. Fixed combo chain (time-window based). Dodge with cooldown, charges and i-frames, all read from config. Player HP (replacing one-hit lives inside a level). HUD HP bar and dodge charges. | C5, C8 |
-| **1.2** Enemies with HP | `feat/wp1.2-enemies` | `Enemy` gains HP, hurt flash, knockback and damage on contact. 2–3 original enemies with distinct behaviour (e.g. *Jal-Bhoot* water wisp that rises from water, *Thorn Crawler* that charges, *Shade Archer* that shoots). Gold drops instead of plain coins. Unit tests for the damage and combo logic. | C2, C6 |
+- **Layout.** The Hub is one 2880x540 (48:9) painted image, three 960x540 screens: **campsite** (spawn, light forest, mountains) → **three shops** (same building, roof sign shows the icon: winged boot = speed, crossed swords = damage, heart = health) → **four portals** (I open, showing a Drowned Ghat preview; II–IV broken like mirrors, tinted for grove / thicket / keep). Pixel positions live in `src/config/hub.ts`.
+- **Shops start rundown.** `bg-hub` shows them boarded up. `bg-hub-shops-open` is a 960x540 copy of the shop screen with all three open (lit, awning, shelves, empty counter for the shopkeeper). Draw it at x=960 and crop it per shop to open shops one by one (B3).
+- **Painted floor.** Themes can set `bgWorld: true`: the bg image is drawn in world space at native size and already shows the ground, so the level's solid tiles are collision only. Without the PNG the game falls back to the procedural background and normal tiles.
+- **Portals are entered with F, not by touching.** The `portal` entity is an invisible trigger over the painted arch; standing in it shows a prompt, **F** travels to its `level`, `locked` portals show a "sealed" toast. Up/W stay jump. The same F (`input.consumeInteract()`) is the interact key for shops and NPCs.
+- **A level needs a `goal` or a `portal`.** The Hub has no goal; the validator accepts portals as the way out.
+- **Reaching the Hub.** Until B2 routes Title → Hub, the Hub is the 3rd card on Level Select and always unlocked. Portal I points at `1-1` until `ghat` exists (C2 switches it).
+- **Art pipeline.** Hub art is rebuilt with `python3 entities/backgrounds/build_hub.py`; Lane D reuses its helpers for level backgrounds and portal previews.
 
-**Done when:** you can kill enemies with every weapon, the combo chain works, dodge i-frames prevent damage, and the tests pass.
+### 6.1 Step 0: freeze the contracts (one person, ~10 minutes, before the lanes start)
 
-### M2: Hub and Roguelike Loop (T+0:35 → T+1:00)
+Lanes only collide where they share names and data. Agree these once, commit them to `dev` as **WP 0.2** (`feat/wp0.2-contracts`), and everyone codes against them. Stub bodies are fine; the point is that the names, types and files exist.
 
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **2.1** Run state and economy | `feat/wp2.1-run-economy` | Extend `SaveManager` (version 2 with migration): bank gold, permanent skills, rescued NPCs, unlocked shops, freed sons. `GameState` run data: carried gold and equipment. Death rule: lose equipment, **10%** of gold goes to the bank, return to the Hub. Unit tests for the death rule and migration. | C6 |
-| **2.2** Hub, portals and NPC rescue | `feat/wp2.2-hub-portals` | `hub.json` level. `Portal` entity (locked/unlocked states; portal 4 opens only after the three sons are freed). `npc.captive` rescue entity in levels, which unlocks its shop. Shopkeeper NPCs appear in the Hub only once unlocked. Title → Hub flow. Level Select stays, with `U` working. | C1, C3, C10 |
-| **2.3** Shops | `feat/wp2.3-shops` | `ShopScene` overlay. Speed, Damage and Health shops each sell skills (permanent) and weapons (run equipment). Prices and effects in `src/config/shops.ts`. Pay from bank + carried gold. | C6, C10 |
+1. **Merge the hub work first:** `feat/wp2.2-hub-level` → `dev` (hub art, `hub.json`, `Portal` entity with **F** to enter).
+2. **Ids** in `src/types.ts`:
+   - `ShopId = 'speed' | 'damage' | 'health'`
+   - `WeaponId = 'sword' | 'dagger' | 'bow' | 'spear'`
+   - `SkillId` (e.g. `'moveSpeed' | 'dodgeCharges' | 'damage' | 'maxHp' | ...`); the values and prices live in `src/config/shops.ts`
+   - `SonId = 1 | 2 | 3`
+   - Level ids: `hub`, `ghat`, `grove`, `thicket`, `keep`
+3. **Save v2 shape** (`SaveData` in `SaveManager.ts`, implemented by Lane B):
+   `{ version: 2, unlocked, best, bank: number, skills: Partial<Record<SkillId, number>>, rescued: ShopId[], freedSons: SonId[] }`
+4. **Events** added to `GameEvents` in `src/types.ts`:
+   `'player:hp' {hp, max}`, `'player:died' {levelId}`, `'gold:changed' {carried, bank}`, `'enemy:killed' {x, y, gold}`, `'npc:rescued' {shop}`, `'boss:defeated' {son}`, `'boss:hp' {hp, max, name}`.
+5. **Damage contract** (`src/entities/Damageable.ts`):
+   `interface Damageable { hp: number; maxHp: number; takeHit(damage: number, fromX: number): boolean }`.
+   Enemies and bosses implement it and live in `groups.enemies`, so Lane A's hitboxes work on Lane C's bosses with no extra code.
+6. **Hero stats** come from one function, `getHeroStats()` in `src/config/stats.ts`: base values in config + purchased skills from the save. Lane A reads it; Lane B fills it.
+7. **Entity type strings** for level JSON, each registered by its owning lane:
 
-**Done when:** a full loop works: Hub → portal → die → back at the Hub with 10% banked and skills kept, rescue an NPC → its shop appears → buy an upgrade → it takes effect.
+   | Type | Owner | Extra fields |
+   | :--- | :--- | :--- |
+   | `portal` (done) | B | `level`, `name`, `locked` |
+   | `enemy.<name>` (e.g. `enemy.bat`, `enemy.rat`, `enemy.slime`, `enemy.mimic`) | A | none |
+   | `gold` | A | `amount` |
+   | `npc.captive` | B | `shop: ShopId` |
+   | `npc.shopkeeper` | B | `shop: ShopId` |
+   | `boss.son` | C | `son: SonId` |
+   | `boss.haradhon` | C | none |
+   | `hazard.water` and other level hazards | C | per hazard |
 
-### M3: Levels 1–3 and the Son Bosses (T+1:00 → T+1:30)
+8. **Registration split:** `src/content/index.ts` only imports `./combat`, `./hub` and `./world`; each lane registers its entities in its own file (`combat.ts` A, `hub.ts` B, `world.ts` C). This removes the main merge hotspot.
+9. **Interact key is `F`** (`input.consumeInteract()`). Up/W stay jump.
 
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **3.1** Boss framework | `feat/wp3.1-boss-framework` | `Boss` base class: HP bar, phases, attack patterns as data, arena lock, defeat → "son freed" save flag + cutscene text. | C2, C10 |
-| **3.2** Level 1: The Drowned Ghat | `feat/wp3.2-level-water` | Water theme, water hazard (slow/drown zone), 1 captive NPC (unlocks the Speed shop), Son 1 boss. | C3, C7 |
-| **3.3** Level 2: The Pale Grove | `feat/wp3.3-level-grove` | Light forest, new hazard/mechanic, captive NPC (unlocks the Damage shop), Son 2 boss. | C3, C7 |
-| **3.4** Level 3: The Black Thicket | `feat/wp3.4-level-thicket` | Deep forest (darkness / limited vision), thorns, captive NPC (unlocks the Health shop), Son 3 boss. | C3, C7 |
+### 6.2 File ownership
 
-**Done when:** all three levels are playable start to boss, each boss can be beaten, and `npm run validate` passes.
+| Lane | Owns (create and edit freely) |
+| :--- | :--- |
+| A | `src/entities/Hero.ts`, `src/entities/Player.ts`, `src/entities/Enemy.ts`, `src/entities/enemies/*`, `src/entities/Gold.ts`, `src/config/weapons.ts`, `src/config/physics.ts`, `src/systems/combat/*`, `src/content/combat.ts`, `src/content/player.ts`, HUD HP/dodge widgets |
+| B | `src/systems/SaveManager.ts`, `src/systems/GameState.ts`, `src/config/shops.ts`, `src/config/stats.ts`, `src/config/hub.ts`, `src/scenes/ShopScene.ts`, the Title/Level Select scenes, `src/entities/Portal.ts`, `src/entities/Captive.ts`, `src/entities/Shopkeeper.ts`, `src/content/hub.ts`, `src/levels/hub/*` |
+| C | `src/entities/bosses/*`, `src/entities/hazards/*`, `src/levels/<level>/*`, `src/levels/worlds.ts`, `src/scenes/EndingScene.ts`, `src/content/world.ts`, `src/config/theme.ts` (level themes) |
+| D | `src/assets/**`, `src/config/assets.ts`, `src/core/textures.ts`, `src/core/animations.ts`, `src/core/background.ts`, `src/audio/*`, `src/ai/*`, `entities/**` build scripts, `src/content/story.ts` (writing) |
 
-### M4: Final Level, Haradhon (T+1:30 → T+1:40)
+### 6.3 Shared hotspots (append-only, small diffs)
 
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **4.1** Haradhon's Keep and the ending | `feat/wp4.1-final-boss` | Castle level, multi-phase Haradhon boss (reuses patterns from the sons plus a curse phase), ending scene "The curse is broken", credits. | C3, C9, C10 |
+| File | Rule |
+| :--- | :--- |
+| `src/types.ts` | Frozen in Step 0. Later additions: append only, at the bottom of the relevant type. |
+| `src/scenes/GameScene.ts` | Each lane adds **one** hook call (e.g. `this.combat.update()`, `this.updatePortals()`) and puts the logic in its own file under `src/systems/`. No large edits here. |
+| `src/scenes/HudScene.ts` | A adds HP/dodge, B adds gold/bank, C adds the boss bar: each in its own `create*()` method. |
+| `src/content/index.ts` | Only imports; registrations go in the lane files (§6.1.8). |
+| `PROGRESS.md` | Edit only your lane's section and append to the handoff log. |
 
-### M5: Polish and Audio (T+1:40 → T+1:45, then feature freeze)
+### 6.4 Timeline and checkpoints
 
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **5.1** Juice and sound | `feat/wp5.1-polish-audio` | Synthesized WebAudio SFX (slash, hit, dodge, gold, boss roar) with no files needed, music loop if time allows, `M` mute persisted. Hit-stop, screen shake, damage numbers. Swap in real art from `entities/` if it has arrived. | C4, C11 |
+All lanes start right after Step 0. At each checkpoint everyone merges what is green into `dev`, pulls `dev`, and runs the game once together.
 
-### M6: AI Bonus (optional; only if M0–M5 are green by T+1:40)
-
-| WP | Branch | Scope | Challenges |
-| :--- | :--- | :--- | :--- |
-| **6.1** Reactive dialogue | `feat/wp6.1-ai-dialogue` | Possessed sons and Haradhon taunt based on run stats (deaths, gold, weapon) via `askLines`, with authored lines as the fallback. Never awaited in the game loop. | C12 |
-
-### M7: Submission (T+1:45 → T+2:00)
-
-| WP | Branch | Scope |
+| Time | Checkpoint | What must work on `dev` |
 | :--- | :--- | :--- |
-| **7.1** README, check and video | `docs/wp7.1-submission` | README summary (levels, mechanics, controls, credits, offline AI behaviour), `npm run check` green, full playthrough in a fresh tab, `U` shortcut verified, record the 2–5 minute video. |
+| T+0:20 | Step 0 merged | Hub on `dev`; contracts compile; `npm run check` green |
+| T+0:45 | **CP1** | A: hero attacks and dodges, enemies have HP. B: save v2 + death rule (back to Hub, 10% banked). C: boss base class + Level 1 layout. D: hero art in. |
+| T+1:10 | **CP2** | Full loop: Hub → Portal I → Ghat → die → Hub. Rescue → shop opens → buy → effect. Son 1 beatable. Enemy art in. |
+| T+1:35 | **CP3** | Levels 2–3 and Haradhon playable, portals II–IV and IV gating work, ending screen. SFX in. |
+| T+1:45 | **Freeze** | Bug fixes only. |
+| T+2:00 | Submit | Lane B: README + video (M7). Everyone: playtest. |
+
+### 6.5 Lane work packages
+
+Each WP is a branch. Order inside a lane matters; lanes do not wait for each other except where **Needs** says so (and then they use a stub until it lands).
+
+#### Lane A: Combat
+
+| WP | Branch | Scope | Needs |
+| :--- | :--- | :--- | :--- |
+| **A1** Hero combat and dodge | `feat/a1-combat-core` | `Hero` via `createPlayer`. Attack `J`/`X`, dodge `K`/`Shift`, switch weapon `Q`/`E`. `src/config/weapons.ts` (damage, range, speed, combo chain). Hitboxes hit any `Damageable` in `groups.enemies`. Combo chain (time windows). Dodge cooldown, charges, i-frames. Player HP instead of one-hit lives, emits `player:hp`. HUD HP bar + dodge pips. Stats from `getHeroStats()`. | Step 0 |
+| **A2** Enemies with HP | `feat/a2-enemies` | `Enemy` implements `Damageable`: HP, hurt flash, knockback, contact damage. Roster built for the art we have: **Bat** (flying, swoops; the water-wisp role), **Rat** (fast ground charger), **Slime** (slow, splits or hops), **Mimic** (ambush chest). Ranged "Shade Archer" only if time allows (no art). Unit tests for damage and combo logic. | A1 |
+| **A3** Gold drops | `feat/a3-gold` | `gold` entity and drops on `enemy:killed`; adds to carried gold through Lane B's `gameState` API. | A2; B1 (stub `addGold` until then) |
+| **A4** Bow + spear feel | `feat/a4-weapons` | Arrow projectile, spear reach, per-weapon tuning. Throwables if time allows. | A1 |
+
+#### Lane B: Hub and economy
+
+| WP | Branch | Scope | Needs |
+| :--- | :--- | :--- | :--- |
+| **B1** Save v2, run state, death rule | `feat/b1-run-economy` | Save v2 + migration from v1 (bank, skills, rescued, freedSons). `gameState`: carried gold, run equipment, `addGold()`. Death: lose equipment, **10%** of carried gold to the bank, return to the Hub. Unit tests (death rule, migration). `getHeroStats()` reads skills. | Step 0 |
+| **B2** Title → Hub, portal gating | `feat/b2-hub-flow` | Title starts the Hub; Level Select stays with `U`. Portal targets: I → `ghat`, II → `grove`, III → `thicket`, IV → `keep`. A portal opens once the previous son is freed; IV opens when all three are freed. Opened portals show the next level's preview (ask Lane D for art; the "shattered" look stays for sealed ones). Fix the hub hint in `story.ts` (says UP; the key is F). | B1 |
+| **B3** Rescue and shopkeepers | `feat/b3-rescue` | `npc.captive {shop}`: touch/F to free → `npc:rescued` → save. In the Hub, a rescued shop draws its slice of `bg-hub-shops-open` over the rundown one (crop per shop, positions in `src/config/hub.ts`) and spawns `npc.shopkeeper` behind the counter. | B1 |
+| **B4** Shops | `feat/b4-shops` | `ShopScene` overlay opened with F at a shopkeeper. Speed, Damage and Health shops sell skills (permanent) and one weapon each (run equipment). Prices and effects in `src/config/shops.ts`. Pay from bank + carried gold. | B3; A1 for weapons |
+| **B5** Submission | `docs/b5-submission` | README summary (levels, mechanics, controls, credits incl. art licences, offline AI behaviour), `npm run check`, fresh-tab playthrough, `U` verified, 2–5 min video. | Freeze |
+
+#### Lane C: Levels and bosses
+
+| WP | Branch | Scope | Needs |
+| :--- | :--- | :--- | :--- |
+| **C1** Boss framework | `feat/c1-boss-framework` | `Boss` base implementing `Damageable`: HP bar (`boss:hp`), phases, attack patterns as data, arena lock. Defeat → `boss:defeated {son}` → Lane B's save marks the son freed → story text → back to Hub. Test with a dummy level; hit it with the debug key until A1 lands. | Step 0 |
+| **C2** Level 1: The Drowned Ghat | `feat/c2-level-ghat` | id `ghat`, theme `water`. Layout, water hazard (slow/drown), 1 `npc.captive {shop: 'speed'}`, Son 1 boss. Remove starter levels `1-1`/`1-2` once `ghat` works, and update `tests/e2e/smoke.spec.ts` to use `ghat`. | C1 |
+| **C3** Level 2: The Pale Grove | `feat/c3-level-grove` | id `grove`, theme `grove`. New hazard/mechanic, captive → `damage`, Son 2. | C1 |
+| **C4** Level 3: The Black Thicket | `feat/c4-level-thicket` | id `thicket`, theme `thicket`. Darkness/limited vision, thorns, captive → `health`, Son 3. | C1 |
+| **C5** Haradhon's Keep and ending | `feat/c5-final-boss` | id `keep`, theme `castle`. Multi-phase Haradhon (son patterns + curse phase), `EndingScene` "The curse is broken", credits. | C1 |
+
+C2–C5 are independent of each other once C1 is in; if Lane C gets a helper, split the levels between them.
+
+#### Lane D: Art, audio and AI
+
+| WP | Branch | Scope | Needs |
+| :--- | :--- | :--- | :--- |
+| **D1** Hero art | `feat/d1-hero-art` | Fire knight → `hero` / `hero-attack` sheets; update `PLAYER_SPEC` frames and the manifest. Fix the collision box if the frame size changes (tell Lane A). | none |
+| **D2** Enemy art | `feat/d2-enemy-art` | Bat, Rat, Slime, Mimic sheets → manifest keys `enemy-bat` etc. | none (A2 uses the keys) |
+| **D3** Level art | `feat/d3-level-art` | Backgrounds `bg-water`, `bg-grove`, `bg-thicket`, `bg-castle` and theme tiles from the GandalfHardcore pack (reuse `entities/backgrounds/build_hub.py` helpers). Previews for portals II–IV when they open (B2). | none |
+| **D4** Sound | `feat/d4-audio` | Synthesized WebAudio SFX (slash, hit, dodge, gold, portal, boss roar) triggered from the §6.1 events, so no gameplay file changes are needed. `M` mute persisted. Music loop if time allows. | Step 0 events |
+| **D5** Juice | `feat/d5-juice` | Hit-stop, screen shake, damage numbers, driven by events. | A1 |
+| **D6** AI dialogue (optional) | `feat/d6-ai-dialogue` | Sons and Haradhon taunt from run stats via `askLines`, authored fallback lines, never awaited in the game loop; verified with the AI server off. | C1 |
 
 ---
 
@@ -168,7 +235,7 @@ The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first
 | Attack (combo) | `J` or `X` |
 | Dodge | `K` or `Shift` |
 | Switch weapon | `Q` / `E` |
-| Interact (portal, shop, NPC) | Up / `W` near the target, or `F` |
+| Interact (portal, shop, NPC) | `F` (done for portals) |
 | Pause | `Esc` / `P` |
 | Mute | `M` |
 | Unlock all (Level Select) | `U` |
@@ -177,8 +244,9 @@ The order follows `docs/CHALLENGES.md` priority: core challenges **1–6** first
 
 ## 8. Cut list (if behind schedule, drop in this order)
 
-1. M6 AI dialogue
-2. Throwables
+1. D6 AI dialogue
+2. Throwables (A4)
 3. Music loop (keep SFX)
 4. Fourth weapon variety in combos (share combo patterns)
 5. Boss phases beyond 2 (Sons get 1 phase, Haradhon gets 2)
+6. Ranged enemy without art

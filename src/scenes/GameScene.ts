@@ -10,6 +10,7 @@ import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
+import type { Portal } from '@/entities/Portal';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
@@ -27,6 +28,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  portals: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -83,6 +85,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      portals: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -126,6 +129,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
+    this.updatePortals();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -224,6 +228,37 @@ export class GameScene extends Phaser.Scene {
     spring.trigger();
     player.springBounce();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+  }
+
+  /** Show the prompt of the portal the player stands in; F travels through it. */
+  private updatePortals(): void {
+    // Always consume, so an F pressed elsewhere does not fire on arrival.
+    const pressed = input.consumeInteract();
+    let near: Portal | undefined;
+    for (const child of this.groups.portals.getChildren()) {
+      const portal = child as Portal;
+      const inside = this.physics.overlap(this.player, portal);
+      portal.setHighlighted(inside);
+      if (inside) near = portal;
+    }
+    if (!near || !pressed) return;
+
+    const { level, name, locked } = near.options;
+    if (locked || !getLevel(level)) {
+      bus.emit('toast', { text: `${name} is sealed. Its mirror is shattered.` });
+      this.cameras.main.shake(90, 0.003);
+      return;
+    }
+
+    this.finished = true;
+    this.player.body.setVelocity(0, 0);
+    this.player.body.enable = false;
+    this.cameras.main.flash(160, 140, 230, 255);
+    this.cameras.main.fadeOut(320, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      gameState.startRun(level);
+      this.scene.start(SCENES.GAME, { levelId: level });
+    });
   }
 
   /* ------------------------------------------------------------- state */

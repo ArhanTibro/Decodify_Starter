@@ -60,6 +60,12 @@ export interface Theme {
   accent: number;
   /** Optional full-screen background texture key (falls back to shapes). */
   bg?: string;
+  /**
+   * The `bg` image is level-sized art placed in world space (it scrolls with
+   * the level at its native size) and already paints the floor, so solid and
+   * one-way tiles are not drawn. Only applies when the image file exists.
+   */
+  bgWorld?: boolean;
   /** Draw stars / motes when the sky is dark. */
   dark?: boolean;
 }

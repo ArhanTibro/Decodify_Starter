@@ -41,6 +41,13 @@ describe('validateLevel', () => {
     expect(errors.join('\n')).toContain('no `goal`');
   });
 
+  it('accepts a hub with portals and no goal', () => {
+    const { errors } = validateLevel(
+      level({ objects: [{ type: 'portal', x: 3, y: 2, level: '1-1' }] }),
+    );
+    expect(errors).toEqual([]);
+  });
+
   it('rejects an unknown tile kind', () => {
     const { errors } = validateLevel(level({ legend: { '#': 'lava' } }));
     expect(errors.join('\n')).toContain('unknown tile kind');

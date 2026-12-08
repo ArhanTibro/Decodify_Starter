@@ -28,14 +28,19 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
-  /** Haradhon's village: the hub with portals and shops. */
+  /**
+   * Haradhon's village: the hub with the campsite, shops and portals.
+   * `bg-hub` is a 2880x540 world-space image (see src/config/hub.ts).
+   * Colours match the daylight art for the procedural fallback.
+   */
   hub: {
-    sky: 0x2e2a4a,
-    hillFar: 0x4a3f66,
-    hillNear: 0x5e4a6e,
-    cloud: 0xc9a9c9,
+    sky: 0x86c9d6,
+    hillFar: 0x8fa5c4,
+    hillNear: 0x5a6a3a,
+    cloud: 0xf6fbff,
     accent: 0xffb457,
     bg: 'bg-hub',
+    bgWorld: true,
   },
   /** Level 1: The Drowned Ghat. */
   water: {
