@@ -13,7 +13,7 @@
     "w": "water",
     "^": "spike"
   },
-  "hint": "The river is cursed: the water burns. J / X to strike, jump on foes. Free the caged villager.",
+  "hint": "The river is cursed: the water burns. SPACE strikes, then A, S, D to combo; SHIFT dodges. Free the caged villager.",
   "map": [
     "#..............................................................................................................#",
     "#..............................................................................................................#",

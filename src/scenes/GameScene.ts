@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
+import { bindMuteToggle, playMusic, playSfx } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -25,7 +26,6 @@ import type { Captive } from '@/entities/Captive';
 import { Gem } from '@/entities/Gem';
 import { Darkness } from '@/systems/Darkness';
 import { HubShops } from '@/systems/HubShops';
-import { PlayerAttack } from '@/systems/PlayerAttack';
 import { run } from '@/systems/RunState';
 
 /** Base run speed before the speed ability, captured once (after tuning overrides load). */
@@ -70,7 +70,6 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
-  private attack?: PlayerAttack;
   private darkness?: Darkness;
   private hubShops?: HubShops;
   private safe = { x: 0, y: 0 };
@@ -128,8 +127,7 @@ export class GameScene extends Phaser.Scene {
     this.player = createPlayer(this, spawn.x, spawn.y);
     this.safe = { x: spawn.x, y: spawn.y };
 
-    // Modular systems: hero attack (placeholder), hub shops, darkness.
-    this.attack = new PlayerAttack(this);
+    // Modular systems: hub shops, darkness. (Hero attacks live in Hero.ts.)
     this.hubShops = def.id === 'hub' ? new HubShops(this) : undefined;
     this.darkness = theme.dark && def.theme === 'thicket' ? new Darkness(this) : undefined;
 
@@ -157,6 +155,15 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    bindMuteToggle(this);
+
+    if (def.id === 'hub') {
+      playMusic(this, 'bgm-hub');
+    } else if (def.theme === 'castle') {
+      playMusic(this, 'bgm-final-boss');
+    } else {
+      playMusic(this, 'bgm-boss');
+    }
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -175,7 +182,6 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
-    this.attack?.update(time);
     this.darkness?.update();
     if (!this.hubShops?.update()) this.updatePortals();
     this.updateCaptives();
@@ -248,6 +254,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    playSfx(this, 'sfx-coin');
     if (coin instanceof Gem) {
       run.gems += 1;
       bus.emit('toast', { text: 'A gem! Spend it in a shop for a double boost.' });
@@ -281,9 +288,9 @@ export class GameScene extends Phaser.Scene {
    * The one place an enemy takes a hit from the hero (stomp, placeholder
    * swing, or the real moveset). Damage comes from the run's damage ability.
    */
-  strikeEnemy(enemy: Enemy): void {
+  strikeEnemy(enemy: Enemy, power = 1): void {
     if (!enemy.alive) return;
-    const killed = enemy.hit(run.damage, this.player.x);
+    const killed = enemy.hit(run.damage * power, this.player.x);
     this.burst(enemy.x, enemy.y, killed ? 0x9a6cff : 0xffffff, killed ? 10 : 4);
     this.cameras.main.shake(60, 0.003);
     if (!killed) return;
@@ -387,6 +394,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.finished = true;
+    playSfx(this, 'sfx-teleport');
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
     this.cameras.main.flash(160, 140, 230, 255);
@@ -399,7 +407,7 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  /** Roguelike death: the run resets and the hero wakes in the Hub. */
+  /** Roguelike death: play the hero's death, then the run resets and he wakes in the Hub. */
   private runDeath(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
@@ -407,7 +415,8 @@ export class GameScene extends Phaser.Scene {
     const { kept, lost } = run.die();
     bus.emit('run:changed', {});
     this.cameras.main.shake(220, 0.01);
-    this.time.delayedCall(1200, () => {
+    const wait = Math.max(1200, this.player.deathDurationMs + 450);
+    this.time.delayedCall(wait, () => {
       this.cameras.main.fadeOut(500, 0, 0, 0);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.scene.start(SCENES.GAME, {

@@ -54,32 +54,49 @@ Painted 2880×540 Hub (`src/config/hub.ts`, rebuilt by `entities/backgrounds/bui
 - [x] `EndingScene` after Haradhon
 - [x] `npm run check` green (31 tests); headless Edge run: title, hub, all levels, boss kill → rescue → hub (shop + portal II open), death reset, zero console errors
 
+### [x] Hero art + combo (fire knight, merged from `dev`)
+- [x] Fire knight sheet (`src/assets/hero/hero.png`, built by `entities/hero/build_hero.py`), idle/run/jump/fall/hurt/death + 4 attacks
+- [x] `Hero` (`src/entities/Hero.ts`): Space 1_atk → A 2_atk → S 3_atk → D sp_atk (data in `PLAYER_SPEC.combo`); stun on hit; death animation
+- [x] Controls: arrows move, W/↑/Z jump (A/S/D are combo keys now)
+
+### [x] Music and SFX (merged from `dev`)
+- [x] `src/core/audio.ts`: `playSfx`, `playMusic`, `M` mute (persisted); BGM hub / sons / final boss; SFX click, coin, teleport
+
+### [x] Integration after the merge (`feat/levels-gameplay-loop`)
+- [x] Combo hits go through `GameScene.strikeEnemy(enemy, power)`: enemy HP, damage ability, coin drops, bosses. Step power 1 / 1 / 1.25 / 2 (finisher)
+- [x] Placeholder J/X attack (`PlayerAttack.ts`) removed
+- [x] Roguelike death waits for the hero's death animation (`deathDurationMs`), then returns to the Hub
+- [x] New: dash-dodge on **Shift / K** (170 ms dash, 320 ms i-frames, 650 ms cooldown, afterimages) in `Hero.ts`
+- [x] SFX wired: `sfx-attack` on each combo step, `sfx-jump` on jump
+- [x] Title and Ghat hint show the new controls
+- [x] `npm run check` green (31 tests); headless Edge: combo damages a slime, dodge moves the hero, full loop + death reset, zero console errors
+
 ---
 
-## Integration points for the hero / enemy / boss actions branch
+## Integration points (for further changes)
 
 The game rules only depend on these contracts, so the actions branch can replace movement and attacks freely:
 
 | Replace | File | Keep this contract |
 | :--- | :--- | :--- |
-| Placeholder hero swing (J / X) | `src/systems/PlayerAttack.ts` | For each enemy hit, call `scene.strikeEnemy(enemy)` (applies `run.damage`, drops coins, adds score). Remove `new PlayerAttack(this)` in `GameScene.create` once the real moveset lands. |
+| Hero attacks | `src/entities/Hero.ts` (`strike`) | For each enemy hit, call `scene.strikeEnemy(enemy, power)` (applies `run.damage × power`, drops coins, adds score). |
 | Player taking damage | `GameScene.handleEnemy` → `damagePlayer(amount)` | Call `scene.damagePlayer(n)` for any hit; it handles HP, HUD and roguelike death. I-frames still come from `player.hurt()`. |
 | Hero speed | `TUNING.maxRun` | Set per level to `base × run.speedMultiplier`; the hero must read `TUNING.maxRun`. |
 | Enemy movement and attacks | `src/entities/enemies/Creatures.ts` (`tick()`) | Extend `Enemy`; keep `hp`, `contactDamage`, `drop`, `hit(damage, fromX)`; join `scene.groups.enemies`. |
 | Boss patterns | `src/entities/bosses/Boss.ts` (`hop` / `charge` / `swoop` / `curse`) | Emit `boss:hp` on damage and `boss:defeated {id}` in `kill()`; ids `son1`, `son2`, `son3`, `haradhon`. |
-| Hero art | `src/content/player.ts` + manifest | Placeholder hero still in use. |
+| Dodge | `src/entities/Hero.ts` (`DODGE`) | Uses the run frames; swap in roll frames when they are packed. |
 
 ---
 
 ## Next / open
 
-- [ ] Merge the hero / enemy / boss actions branch (see the table above)
-- [ ] Hero art (fire knight) and level backgrounds `bg-water`, `bg-grove`, `bg-thicket`, `bg-castle` (manifest keys exist; procedural fallback in use)
+- [ ] Level backgrounds `bg-water`, `bg-grove`, `bg-thicket`, `bg-castle` (manifest keys exist; procedural fallback in use)
 - [ ] Weapons (sword, dagger, bow, spear) sold in shops, if time allows
-- [ ] SFX + `M` mute
 - [ ] Balance pass: enemy HP, boss HP, coin prices (`src/config/run.ts`, `src/entities/bosses/Boss.ts`)
 - [ ] e2e smoke test still references the removed levels `1-1`/`1-2` (not part of `npm run check`)
-- [ ] README summary (levels, mechanics, controls incl. J/X attack and F interact, art credits: Craftpix Monsters/Homeless/Traders, GandalfHardcore), demo video
+- [ ] Touch controls: attack and dodge buttons
+- [ ] Vitest can fail once at startup with "Cannot read properties of undefined (reading 'config')"; rerun `npm run check`
+- [ ] README summary (levels, mechanics, controls incl. Space + A/S/D combo, Shift dodge, F interact, M mute, art credits: Craftpix Monsters/Homeless/Traders, GandalfHardcore), demo video
 
 ---
 
@@ -89,6 +106,7 @@ Newest first.
 
 | Time | WP | Branch | Notes |
 | :--- | :--- | :--- | :--- |
+| T+~1:20 | Merge + integration | `feat/levels-gameplay-loop` | Merged `dev` (fire knight hero + combo, music/SFX). Combo now deals HP damage via `strikeEnemy`; dodge added; roguelike death waits for the death animation; PlayerAttack removed. |
 | T+~1:00 | Levels + gameplay loop | `feat/levels-gameplay-loop` | Full roguelike loop playable end to end. PLAN.md removed. Enemy/boss/hero behaviour isolated in `Creatures.ts`, `Boss.ts`, `PlayerAttack.ts` for the actions-branch merge. |
 | T+0:35 | 2.2a Hub | `feat/wp2.2-hub-level` | Hub art, portals, F interact, `bgWorld` themes, shop/portal positions in `src/config/hub.ts`. |
 | T+0:10 | 0.1 | `feat/wp0.1_foundation` | Asset manifest, themes, story text, entities drop zone, vitest pool fix. |
