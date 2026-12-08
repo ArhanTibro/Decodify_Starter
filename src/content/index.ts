@@ -4,6 +4,8 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Portal } from '@/entities/Portal';
+import { HUB } from '@/config/hub';
+import { getLevel } from '@/levels/worlds';
 import { run } from '@/systems/RunState';
 import './world';
 import { Walker } from '@/entities/enemies/Walker';
@@ -52,11 +54,19 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 // Hub portal: stand in it and press F to travel to `level`.
 registerEntity('portal', (scene, spec) => {
+  const level = String(spec.level ?? '');
+  // Portal I is always open; the rest open as the run clears levels.
+  const locked = !run.isPortalOpen(level);
+  // An opened broken mirror shows its level; centre it on the painted arch.
+  const peek = locked || HUB.paintedPeeks.includes(level) ? undefined : getLevel(level);
+  const artX =
+    HUB.portals.reduce((a, b) => (Math.abs(b - spec.x) < Math.abs(a - spec.x) ? b : a)) - 0.5;
   return new Portal(scene, spec.x, spec.y, {
-    level: String(spec.level ?? ''),
+    level,
     name: String(spec.name ?? 'Portal'),
-    // Portal I is always open; the rest open as the run clears levels.
-    locked: !run.isPortalOpen(String(spec.level ?? '')),
+    locked,
+    peek,
+    artX,
   });
 });
 

@@ -286,8 +286,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * The one place an enemy takes a hit from the hero (stomp, placeholder
-   * swing, or the real moveset). Damage comes from the run's damage ability.
+   * The one place an enemy takes a hit from the hero (stomp or combo step).
+   * Damage = `power` (the combo step's damage; 1 for a stomp) × the run's
+   * damage ability.
    */
   strikeEnemy(enemy: Enemy, power = 1): void {
     if (!enemy.alive) return;

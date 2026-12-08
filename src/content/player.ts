@@ -58,7 +58,12 @@ export interface ComboStep {
   /** Sheet frames played back to idle when the combo stops here. */
   recover: number[];
   frameRate: number;
-  /** Indices into `swing` where the hit lands. */
+  /**
+   * Damage of this step, multiplied by the run's damage ability. Linear along
+   * the combo: Space 1, A 2, S 3, D 4. Each step damages an enemy at most once.
+   */
+  damage: number;
+  /** Indices into `swing` where the hit can land (several = a wider window). */
   hitFrames: number[];
   /** Hit area in px, relative to the body centre and the feet, facing right. */
   hitbox: { reach: number; back: number; height: number };
@@ -84,6 +89,7 @@ export const PLAYER_SPEC: PlayerSpec = {
     {
       key: 'space',
       name: '1_atk',
+      damage: 1,
       swing: range(28, 34),
       recover: range(35, 38),
       frameRate: 16,
@@ -93,6 +99,7 @@ export const PLAYER_SPEC: PlayerSpec = {
     {
       key: 'a',
       name: '2_atk',
+      damage: 2,
       swing: range(39, 49),
       recover: [50],
       frameRate: 16,
@@ -102,6 +109,7 @@ export const PLAYER_SPEC: PlayerSpec = {
     {
       key: 's',
       name: '3_atk',
+      damage: 3,
       swing: range(51, 59),
       recover: [60],
       frameRate: 14,
@@ -111,6 +119,7 @@ export const PLAYER_SPEC: PlayerSpec = {
     {
       key: 'd',
       name: 'sp_atk',
+      damage: 4,
       swing: range(61, 77),
       recover: [78],
       frameRate: 16,

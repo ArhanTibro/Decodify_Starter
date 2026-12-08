@@ -22,7 +22,10 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   contactDamage = 1;
   /** Coins dropped on death. */
   drop = 2;
+  /** How long a non-fatal hit freezes the enemy in place, ms. */
+  stunMs = 600;
   private hitUntil = 0;
+  private stunUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
     super(scene, x, y, texture, frame);
@@ -34,7 +37,18 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (this.alive) this.tick(time, delta);
+    if (!this.alive) return;
+    if (this.stunned) {
+      this.holdStill();
+      return;
+    }
+    if (this.anims.isPaused) this.anims.resume();
+    this.tick(time, delta);
+  }
+
+  /** True while a hit has frozen the enemy (it does not move or act). */
+  get stunned(): boolean {
+    return this.scene.time.now < this.stunUntil;
   }
 
   protected abstract tick(time: number, delta: number): void;
@@ -57,10 +71,21 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
-  /** Knockback on a non-fatal hit. Override for heavy enemies. */
-  protected onHurt(fromX: number): void {
-    const away = this.x < fromX ? -1 : 1;
-    this.body.setVelocity(away * 160, -140);
+  /**
+   * A non-fatal hit stuns the enemy: it stops where it is (no knockback) and
+   * its animation pauses for `stunMs`. Each hit restarts the stun. Override to
+   * add behaviour, and call super to keep the stun.
+   */
+  protected onHurt(_fromX: number): void {
+    this.stunUntil = this.scene.time.now + this.stunMs;
+    this.holdStill();
+    if (this.anims.isPlaying) this.anims.pause();
+  }
+
+  /** Stop moving; flyers also stop falling, walkers keep gravity. */
+  private holdStill(): void {
+    this.body.setVelocityX(0);
+    if (!this.body.allowGravity) this.body.setVelocityY(0);
   }
 
   /** Stomped: flatten, fade, then remove. */
